@@ -97,6 +97,21 @@ AXPLFormAppTest >> testHauteurSouhaiteeSuitLeNombreDeChamps [
 ]
 
 { #category : 'tests' }
+AXPLFormAppTest >> testLesMenusGardentLeurHauteurDansUneGrandeFenetre [
+	"Régression : dans une fenêtre plus haute que prévu (agrandie à la
+	main), la place en trop allait autour de la barre de menus — une
+	grande bande vide au-dessus et au-dessous des menus."
+	| window |
+	window := app open.
+	[ app levelDropList selectItem: #expert.
+	window resize: 600 @ 1200.
+	self currentWorld doOneCycle.
+	self assert: app menuBar adapter widget height <= 25.
+	self assert: app toolBar adapter widget top - app menuBar adapter widget bottom < 15 ]
+		ensure: [ window close ]
+]
+
+{ #category : 'tests' }
 AXPLFormAppTest >> testFenetreJamaisPlusHauteQueLEcran [
     "Régression : en Expert, le bas de la fenêtre passait sous le bord de
     l'écran."

@@ -85,7 +85,14 @@ AXPLFormApp >> defaultLayout [
     ^ SpBoxLayout newTopToBottom
         spacing: 10;
         borderWidth: 15;
-        add: menuContainer height: 25;
+        "Hauteur fixe, posée sur une boîte qui n'est jamais reconstruite :
+        menuContainer, lui, est reconstruit à chaque changement de menus
+        (refreshMenuBar) et Spec oubliait alors sa hauteur. Quand la
+        fenêtre était plus haute que prévu (agrandie à la main, grand
+        écran), la place en trop allait autour des menus au lieu d'aller
+        au formulaire — constaté sur une vraie fenêtre."
+        add: (SpBoxLayout newTopToBottom add: menuContainer; yourself)
+            withConstraints: [ :c | c height: 25; expand: false ];
         add: toolBar expand: false;
         add: statusLabel expand: false;
         add: (SpBoxLayout newHorizontal
@@ -705,7 +712,7 @@ AXPLFormApp >> updateInterface [
     vraie image."
     newLayout := SpBoxLayout newVertical
         spacing: 8;
-        add: formPresenter height: (self formHeightFor: visibleDescs size);
+        add: formPresenter withConstraints: [ :c | c height: (self formHeightFor: visibleDescs size); expand: false ];
         yourself.
 
     "② Champs masqués avec explication (X) — un seul bouton groupé plutôt
