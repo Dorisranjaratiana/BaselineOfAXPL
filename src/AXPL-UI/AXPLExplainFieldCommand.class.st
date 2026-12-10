@@ -34,7 +34,7 @@ AXPLExplainFieldCommand >> canBeExecuted [
 
 { #category : 'executing' }
 AXPLExplainFieldCommand >> execute [
-	self app inform: self explanationText
+	self app tell: self explanationText title: 'Pourquoi ce champ ?'
 ]
 
 { #category : 'accessing' }

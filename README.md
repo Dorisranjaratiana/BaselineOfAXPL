@@ -13,7 +13,7 @@ Cette version ne contient **pas de partie web**.
 | **Objectif 2** — « créer une petite hiérarchie de contexte ; par exemple un contexte peut enlever les descriptions qui sont optionnelles » | `AXPLContext`, `AXPLLevelContext`, `AXPLRequiredOnlyContext`, `AXPLCompositeContext` ; la fenêtre affiche le contexte du niveau choisi | [Contextes](#contextes-objectif-2) |
 | **Objectif 3** — « créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) » | `AXPLCommand`, `AXPLFieldCommand` (Commander2) générées depuis chaque description ; barre de menus et clic droit sur chaque champ construits par Spec avec ces commandes, les commandes Ψ cachées hors du niveau Expert ; raccourcis clavier | [Commandes et menus](#commandes-et-menus-objectif-3) |
 
-Tout est vérifié par **176 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
+Tout est vérifié par **187 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
 
 ## Essayer
 
@@ -193,6 +193,8 @@ AXPLFieldCommand commandsFor: (framework psiEngine readDescription: 'Sexe').
 **4. De nouvelles modifications Ψ pour ces commandes** : `setRequired:ofDescription:` et `setOptions:ofDescription:` sur le moteur Ψ — tracées, annulables et rejouées depuis une sauvegarde, comme les autres.
 
 Les commandes Ψ (`isPsi`) ne sont **montrées** qu'au niveau le plus privilégié : en Simple et en Base, elles sont cachées — pas seulement grisées — dans les menus et le clic droit, comme les champs que le niveau masque. Une entrée n'est grisée que si sa commande est momentanément impossible (rien à annuler, aucun niveau choisi). Menus et clics droits suivent le niveau et les modifications Ψ. Ajouter une commande à tous les champs = ajouter une sous-classe d'`AXPLFieldCommand`.
+
+**Les fenêtres de saisie restent dans la fenêtre AXΨL.** Nouveau champ, Renommer, Changer le niveau, Modifier l'explication ou les options, les confirmations (Réinitialiser, Supprimer, Annuler Ψ), Ouvrir, Enregistrer sous, le guide, À propos et les messages s'ouvrent dans une fenêtre `AXPLDialog`, centrée sous les menus et jamais plus grande que la fenêtre AXΨL. Depuis l'écran de départ, trop bas, celle-ci s'agrandit le temps de la saisie puis reprend sa taille. *Nouveau champ* demande tout en une fois (nom, type, niveau, options pour un champ Choix, explication facultative). Les boutons sont en français et nomment l'action (*Créer*, *Renommer*, *Supprimer*…). Les messages de réussite (« Ψ : champ créé ») s'affichent dans la ligne d'état. Les tests pilotent ces fenêtres avec `SpWindowSimulateOpenModal` et vérifient qu'elles ne débordent pas.
 
 Dans le formulaire, chaque nom de champ est centré verticalement sur sa zone de saisie, et une case à cocher (*Urgent*) est alignée sur son nom. La ligne d'état n'apparaît que lorsqu'elle a un message.
 

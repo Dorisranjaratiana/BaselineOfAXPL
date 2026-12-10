@@ -38,7 +38,8 @@ Class {
 		'currentDossierName',
 		'formPresenter',
 		'menuContainer',
-		'menuBar'
+		'menuBar',
+		'savedExtent'
 	],
 	#category : 'AXPL-UI',
 	#package : 'AXPL-UI'
@@ -314,33 +315,149 @@ Pharo 13 · SimpleRene · Spec · Spec-Form · Commander'
 
 { #category : 'aide' }
 AXPLFormApp >> openGuide [
-	^ self openReadOnlyText: self guideText titled: 'AXΨL — Guide d''utilisation' extent: 560 @ 560
+    ^ self showText: self guideText title: 'AXΨL — Guide d''utilisation' extent: 520 @ 460
 ]
 
 { #category : 'aide' }
 AXPLFormApp >> openAbout [
-	^ self openReadOnlyText: self aboutText titled: 'À propos d''AXΨL' extent: 460 @ 240
+    ^ self showText: self aboutText title: 'À propos d''AXΨL' extent: 440 @ 260
 ]
 
-{ #category : 'aide' }
-AXPLFormApp >> openReadOnlyText: aString titled: aTitle extent: aPoint [
-	"Une petite fenêtre de texte en lecture seule (guide, à propos)."
-	| text |
-	text := SpTextPresenter new
-		text: aString;
-		beNotEditable;
-		yourself.
-	^ text open
-		title: aTitle;
-		resize: aPoint;
-		yourself
+{ #category : 'dialogues' }
+AXPLFormApp >> showText: aString title: aTitle extent: aPoint [
+    "Un texte à lire (guide, à propos) dans la fenêtre AXΨL, sans bloquer."
+    | dialog |
+    dialog := (self newDialog: aTitle)
+        message: aString;
+        cancelLabel: nil;
+        okLabel: 'Fermer';
+        preferredWidth: aPoint x;
+        longTextHeight: aPoint y - 110;
+        yourself.
+    ^ dialog openIn: self blocking: false
+]
+
+{ #category : 'dialogues' }
+AXPLFormApp >> newDialog: aTitle [
+    ^ AXPLDialog new
+        title: aTitle;
+        yourself
+]
+
+{ #category : 'dialogues' }
+AXPLFormApp >> runDialog: anAXPLDialog [
+    "Ouvre la fenêtre de saisie dans celle d'AXΨL et attend qu'elle soit
+    fermée. Répond true si l'utilisateur l'a validée."
+    anAXPLDialog openIn: self blocking: true.
+    ^ anAXPLDialog isAccepted
+]
+
+{ #category : 'dialogues' }
+AXPLFormApp >> ask: aQuestion title: aTitle initial: aString okLabel: anOkLabel [
+    "Une zone de saisie ; nil si l'utilisateur annule. Comme UIManager,
+    une réponse peut être donnée sans fenêtre (valueSupplyingAnswer:)."
+    | dialog |
+    (ProvideAnswerNotification signal: aQuestion) ifNotNil: [ :answer | ^ answer ].
+    dialog := (self newDialog: aTitle)
+        addText: aQuestion key: #value initial: aString;
+        require: #value;
+        okLabel: anOkLabel;
+        yourself.
+    (dialog presenterAt: #value) selectAll.
+    ^ (self runDialog: dialog)
+        ifTrue: [ dialog valueAt: #value ]
+        ifFalse: [ nil ]
+]
+
+{ #category : 'dialogues' }
+AXPLFormApp >> confirm: aQuestion title: aTitle okLabel: anOkLabel [
+    "Une question : true si l'utilisateur clique sur anOkLabel."
+    (ProvideAnswerNotification signal: aQuestion) ifNotNil: [ :answer | ^ answer == true ].
+    ^ self runDialog: ((self newDialog: aTitle)
+        message: aQuestion;
+        okLabel: anOkLabel;
+        yourself)
+]
+
+{ #category : 'dialogues' }
+AXPLFormApp >> choose: aLabel title: aTitle from: aCollection initial: anItem okLabel: anOkLabel [
+    "Un choix dans une liste déroulante ; nil si l'utilisateur annule."
+    | dialog |
+    (ProvideAnswerNotification signal: aTitle) ifNotNil: [ :answer | ^ answer ].
+    dialog := (self newDialog: aTitle)
+        addChoice: aLabel key: #value from: aCollection initial: anItem;
+        okLabel: anOkLabel;
+        yourself.
+    ^ (self runDialog: dialog)
+        ifTrue: [ dialog valueAt: #value ]
+        ifFalse: [ nil ]
+]
+
+{ #category : 'dialogues' }
+AXPLFormApp >> tell: aMessage title: aTitle [
+    "Un message à lire, dans la fenêtre AXΨL, sans bloquer."
+    (ProvideAnswerNotification signal: aMessage) ifNotNil: [ :answer | ^ nil ].
+    ^ (self newDialog: aTitle)
+        message: aMessage;
+        cancelLabel: nil;
+        okLabel: 'OK';
+        openIn: self blocking: false
+]
+
+{ #category : 'dialogues' }
+AXPLFormApp >> inform: aString [
+    "Les messages restent dans la fenêtre AXΨL (et non dans un coin de
+    l'écran de Pharo)."
+    ^ self tell: aString title: 'AXΨL'
+]
+
+{ #category : 'dialogues' }
+AXPLFormApp >> dialogArea [
+    "Le rectangle de la fenêtre AXΨL où une fenêtre de saisie peut
+    s'ouvrir : sous la ligne des menus, avec une marge."
+    | main top |
+    main := self window adapter widget bounds.
+    top := levelDropList adapter
+        ifNil: [ main top + 30 + self class menuBarHeight ]
+        ifNotNil: [ :adapter | adapter widget bounds bottom ].
+    ^ (main left + 12) @ (top + 8) corner: (main right - 12) @ (main bottom - 12)
+]
+
+{ #category : 'dialogues' }
+AXPLFormApp >> placeDialogWindow: aDialogWindowPresenter [
+    "Place la fenêtre de saisie DANS celle d'AXΨL, centrée sous les menus.
+    Si la fenêtre AXΨL est trop petite pour elle (écran de départ), elle
+    est agrandie le temps de la saisie, puis reprend sa taille."
+    | dialog wanted area missing |
+    (self window notNil and: [ self window isOpen ]) ifFalse: [ ^ self ].
+    dialog := aDialogWindowPresenter adapter widget.
+    wanted := aDialogWindowPresenter initialExtent ifNil: [ dialog extent ].
+    area := self dialogArea.
+    missing := ((wanted - area extent) max: 0 @ 0).
+    missing isZero ifFalse: [
+        savedExtent ifNil: [ savedExtent := self window adapter widget extent ].
+        self window resize: self window adapter widget extent + missing.
+        area := self dialogArea ].
+    dialog extent: (wanted min: area extent).
+    dialog position: area origin + ((area extent - dialog extent) // 2)
+]
+
+{ #category : 'dialogues' }
+AXPLFormApp >> dialogWindowClosed: aDialogWindowPresenter [
+    "La fenêtre AXΨL reprend la taille qu'elle avait avant la saisie."
+    savedExtent ifNil: [ ^ self ].
+    (self window notNil and: [ self window isOpen ])
+        ifTrue: [ self window resize: savedExtent ].
+    savedExtent := nil
 ]
 
 { #category : 'actions' }
 AXPLFormApp >> runReset [
-    "Réinitialiser (menu Dossier) efface les saisies : on demande d'abord."
-    (UIManager default confirm:
-        'Réinitialiser : effacer les saisies et revenir à l''écran de départ ?')
+    "Réinitialiser (menu Fichier) efface les saisies : on demande d'abord."
+    (self
+        confirm: 'Effacer les saisies et revenir à l''écran de départ ?'
+        title: 'Réinitialiser'
+        okLabel: 'Réinitialiser')
         ifTrue: [ self resetInterface ]
 ]
 
@@ -357,64 +474,79 @@ AXPLFormApp >> showNeutralState [
 
 { #category : 'psi' }
 AXPLFormApp >> runPsiCreateField [
-    "⑥② Ψ crée un champ entièrement nouveau dans le metaContainer, adossé
-    au dictionnaire #properties de targetObject plutôt qu'à une variable
-    d'instance — avec son explication, facultative, dès la création."
-    | types typeChoix label niveaux niveauChoix niveau typeClasses options explication |
-    types := #( 'Texte' 'Nombre' 'Booléen' 'Date' 'Choix' ).
-    typeChoix := UIManager default
-        chooseFrom: types
-        title: 'Ψ — Type du nouveau champ'.
-    (typeChoix isNil or: [ typeChoix = 0 ]) ifTrue: [ ^ self ].
+    "⑥② Ψ crée un champ entièrement nouveau, en UNE fenêtre : nom, type,
+    niveau, options (champ à choix seulement) et explication facultative."
+    | dialog |
+    dialog := self newFieldDialog.
+    (self runDialog: dialog) ifFalse: [ ^ self ].
+    self
+        createFieldNamed: (dialog valueAt: #label)
+        type: (dialog valueAt: #type)
+        level: (dialog valueAt: #level)
+        options: (dialog valueAt: #options)
+        explanation: (dialog valueAt: #explanation)
+]
 
-    label := UIManager default
-        request: 'Ψ — Label du nouveau champ :'
-        initialAnswer: ''.
-    (label isNil or: [ label isEmpty ]) ifTrue: [ ^ self ].
+{ #category : 'psi' }
+AXPLFormApp class >> newFieldTypes [
+    "Les types proposés pour un champ créé par Ψ, et leur description."
+    ^ { 'Texte' -> SRStringDescription. 'Nombre' -> SRNumberDescription.
+        'Booléen' -> SRBooleanDescription. 'Date' -> SRDateDescription.
+        'Choix' -> SRSingleOptionDescription }
+]
 
-    niveaux := AXPLFormBuilder levels collect: [ :each | each asString ].
-    niveauChoix := UIManager default
-        chooseFrom: niveaux
-        title: 'Ψ — Niveau du nouveau champ "' , label , '"'.
-    (niveauChoix isNil or: [ niveauChoix = 0 ]) ifTrue: [ ^ self ].
-    niveau := (niveaux at: niveauChoix) asSymbol.
+{ #category : 'psi' }
+AXPLFormApp >> newFieldDialog [
+    "La fenêtre « Nouveau champ ». Créer reste grisé tant que le nom est
+    vide ; Options n'est actif que pour un champ à choix."
+    | dialog options |
+    dialog := (self newDialog: 'Ψ — Nouveau champ')
+        addText: 'Nom du champ' key: #label initial: '';
+        addChoice: 'Type' key: #type
+            from: (self class newFieldTypes collect: [ :each | each key ])
+            initial: 'Texte';
+        addChoice: 'Niveau' key: #level
+            from: AXPLFormBuilder levels
+            initial: (levelDropList selectedItem ifNil: [ AXPLFormBuilder levels last ])
+            display: [ :each | each asString capitalized ];
+        yourself.
+    options := dialog addText: 'Options' key: #options initial: ''.
+    options placeholder: 'Pour un champ Choix : A, B, C'.
+    options enabled: false.
+    (dialog addText: 'Explication' key: #explanation initial: '')
+        placeholder: 'Facultative : aide affichée au survol'.
+    (dialog presenterAt: #type) whenSelectedItemChangedDo: [ :type |
+        options enabled: type = 'Choix' ].
+    dialog require: #label.
+    dialog okLabel: 'Créer'.
+    ^ dialog
+]
 
-    typeChoix = 5 ifTrue: [
-        | optionsText |
-        optionsText := UIManager default
-            request: 'Ψ — Options séparées par des virgules :'
-            initialAnswer: ''.
-        (optionsText isNil or: [ optionsText isEmpty ]) ifTrue: [ ^ self ].
-        options := self parseOptions: optionsText ].
-
-    "Facultative : laisser vide (ou fermer) crée le champ sans aide ;
-    elle reste modifiable ensuite par Ψ → Modifier → l'explication."
-    explication := UIManager default
-        request: 'Ψ — Explication ② de "' , label , '" (aide affichée au survol, facultative) :'
-        initialAnswer: ''.
-
-    [ typeChoix = 5
+{ #category : 'psi' }
+AXPLFormApp >> createFieldNamed: aLabel type: aTypeName level: aLevel options: anOptionsString explanation: anExplanation [
+    "Crée le champ par le moteur Ψ (donc tracé et annulable)."
+    | type |
+    type := (self class newFieldTypes detect: [ :each | each key = aTypeName ]) value.
+    [ type = SRSingleOptionDescription
         ifTrue: [
+            | options |
+            options := self parseOptions: anOptionsString.
+            options ifEmpty: [ ^ self tell: 'Un champ Choix a besoin d''au moins une option (A, B, C).' title: 'Ψ refusé' ].
             self psiEngine
-                createSelectionField: label
+                createSelectionField: aLabel
                 options: options
-                level: niveau
-                explanation: explication ]
+                level: aLevel
+                explanation: anExplanation ]
         ifFalse: [
-            typeClasses := { SRStringDescription. SRNumberDescription. SRBooleanDescription. SRDateDescription }.
             self psiEngine
-                createField: label
-                type: (typeClasses at: typeChoix)
-                level: niveau
-                explanation: explication ] ]
+                createField: aLabel
+                type: type
+                level: aLevel
+                explanation: anExplanation ] ]
         on: Error
-        do: [ :err | ^ self inform: 'Ψ refusé : ' , err messageText ].
-
-    self inform:
-        'Ψ : champ "' , label , '" créé.'
-        , String cr
-        , 'Horodatage : ' , DateAndTime now printString.
+        do: [ :err | ^ self tell: err messageText title: 'Ψ refusé' ].
     self updateInterface.
+    self showStatus: 'Ψ : champ « ' , aLabel , ' » créé (niveau ' , aLevel asString capitalized , ').'
 ]
 
 { #category : 'psi' }
@@ -451,86 +583,83 @@ AXPLFormApp >> applyExplanation: aText to: aLabel forTarget: anIndex [
 
 { #category : 'psi' }
 AXPLFormApp >> runPsiEditExplanation: aLabel [
-    "⑤② Ψ modifie l'explication d'un champ, pour un niveau ou pour tous."
-    | cibles cible texte |
+    "⑤② Ψ modifie l'explication d'un champ, pour un niveau ou pour tous,
+    dans une seule fenêtre : changer le niveau y montre son explication."
+    | cibles dialog explanation index |
     cibles := self explanationTargets.
-    cible := UIManager default
-        chooseFrom: cibles
-        title: 'Ψ — Explication de "' , aLabel , '" pour quel niveau ?'.
-    (cible isNil or: [ cible = 0 ]) ifTrue: [ ^ self ].
-    texte := UIManager default
-        request: 'Ψ — Explication ② de "' , aLabel , '" (' , (cibles at: cible) , ') :'
-        initialAnswer: (self currentExplanationOf: aLabel forTarget: cible).
-    texte ifNil: [ ^ self ].
-    [ self applyExplanation: texte to: aLabel forTarget: cible ]
+    dialog := self newDialog: 'Ψ — Explication de « ' , aLabel , ' »'.
+    dialog
+        addChoice: 'Pour le niveau' key: #target from: cibles
+            initial: (levelDropList selectedItem ifNil: [ cibles first ] ifNotNil: [ :each | each asString ])
+            display: [ :each | each capitalized ].
+    explanation := dialog addText: 'Explication' key: #explanation initial: ''.
+    (dialog presenterAt: #target) whenSelectedItemChangedDo: [ :target |
+        target ifNotNil: [
+            explanation text: (self currentExplanationOf: aLabel forTarget: (cibles indexOf: target)) ] ].
+    explanation text: (self currentExplanationOf: aLabel forTarget: (cibles indexOf: (dialog valueAt: #target))).
+    dialog okLabel: 'Enregistrer'.
+    (self runDialog: dialog) ifFalse: [ ^ self ].
+    index := cibles indexOf: (dialog valueAt: #target).
+    [ self applyExplanation: (dialog valueAt: #explanation) to: aLabel forTarget: index ]
         on: Error
-        do: [ :err | ^ self inform: 'Ψ refusé : ' , err messageText ].
-    self inform:
-        'Ψ : explication de "' , aLabel , '" mise à jour (' , (cibles at: cible) , ').'
-        , String cr
-        , 'Horodatage : ' , DateAndTime now printString.
+        do: [ :err | ^ self tell: err messageText title: 'Ψ refusé' ].
     self updateInterface.
+    self showStatus: 'Ψ : explication de « ' , aLabel , ' » mise à jour (' , (cibles at: index) capitalized , ').'
 ]
 
 { #category : 'psi' }
 AXPLFormApp >> runPsiChangeLevel: aLabel [
-    "⑨ Ψ change le niveau qui voit ce champ (avec confirmation)."
-    | niveauChoix niveaux nouveauNiveau |
-    niveaux := AXPLFormBuilder levels collect: [ :each | each asString ].
-    niveauChoix := UIManager default
-        chooseFrom: niveaux
-        title: 'Ψ — Nouveau niveau pour "' , aLabel , '"'.
-    (niveauChoix isNil or: [ niveauChoix = 0 ]) ifTrue: [ ^ self ].
-    nouveauNiveau := (niveaux at: niveauChoix) asSymbol.
-    (UIManager default confirm:
-        'Changer le niveau de "' , aLabel , '" en #' , nouveauNiveau , ' ?')
-        ifFalse: [ ^ self ].
+    "⑨ Ψ change le niveau qui voit ce champ."
+    | desc dialog nouveauNiveau |
+    desc := self psiEngine readDescription: aLabel.
+    desc ifNil: [ ^ self ].
+    dialog := (self newDialog: 'Ψ — Niveau de « ' , aLabel , ' »')
+        addChoice: 'Nouveau niveau' key: #level
+            from: AXPLFormBuilder levels
+            initial: desc level
+            display: [ :each | each asString capitalized ];
+        okLabel: 'Changer';
+        yourself.
+    (self runDialog: dialog) ifFalse: [ ^ self ].
+    nouveauNiveau := dialog valueAt: #level.
+    nouveauNiveau = desc level ifTrue: [ ^ self ].
     self psiEngine setLevel: nouveauNiveau ofDescription: aLabel.
-    self inform:
-        'Ψ appliqué : "' , aLabel
-        , '" → niveau #' , nouveauNiveau
-        , String cr
-        , 'Horodatage : ' , DateAndTime now printString.
-    self updateInterface
+    self updateInterface.
+    self showStatus: 'Ψ : « ' , aLabel , ' » est maintenant au niveau ' , nouveauNiveau asString capitalized , '.'
 ]
 
 { #category : 'psi' }
 AXPLFormApp >> runPsiRelabel: aLabel [
-    "④ Ψ renomme un champ (avec confirmation)."
+    "④ Ψ renomme un champ."
     | nouveauLabel |
-    nouveauLabel := UIManager default
-        request: 'Nouveau label pour "' , aLabel , '" :'
-        initialAnswer: aLabel.
-    (nouveauLabel isNil or: [ nouveauLabel isEmpty ]) ifTrue: [ ^ self ].
-    (UIManager default confirm:
-        'Renommer "' , aLabel , '" en "' , nouveauLabel , '" ?')
-        ifFalse: [ ^ self ].
+    nouveauLabel := self
+        ask: 'Nouveau nom'
+        title: 'Ψ — Renommer « ' , aLabel , ' »'
+        initial: aLabel
+        okLabel: 'Renommer'.
+    (nouveauLabel isNil or: [ nouveauLabel isEmpty or: [ nouveauLabel = aLabel ] ]) ifTrue: [ ^ self ].
     [ self psiEngine relabelDescription: aLabel to: nouveauLabel ]
         on: Error
-        do: [ :err | ^ self inform: 'Ψ refusé : ' , err messageText ].
-    self inform:
-        'Ψ : "' , aLabel , '" → "' , nouveauLabel , '".'
-        , String cr
-        , 'Horodatage : ' , DateAndTime now printString.
-    self updateInterface
+        do: [ :err | ^ self tell: err messageText title: 'Ψ refusé' ].
+    self updateInterface.
+    self showStatus: 'Ψ : « ' , aLabel , ' » renommé en « ' , nouveauLabel , ' ».'
 ]
 
 { #category : 'psi' }
 AXPLFormApp >> runPsiToggleRequired: aLabel [
     "Ψ rend le champ obligatoire, ou facultatif s'il l'est (avec confirmation)."
-    | desc nouvelEtat |
+    | desc nouvelEtat etat |
     desc := self psiEngine readDescription: aLabel.
     desc ifNil: [ ^ self ].
     nouvelEtat := desc isRequired not.
-    (UIManager default confirm:
-        'Rendre "' , aLabel , '" ' , (nouvelEtat ifTrue: [ 'obligatoire' ] ifFalse: [ 'facultatif' ]) , ' ?')
-        ifFalse: [ ^ self ].
+    etat := nouvelEtat ifTrue: [ 'obligatoire' ] ifFalse: [ 'facultatif' ].
+    (self
+        confirm: 'Rendre « ' , aLabel , ' » ' , etat , ' ?'
+        title: 'Ψ — ' , aLabel
+        okLabel: 'Rendre ' , etat) ifFalse: [ ^ self ].
     self psiEngine setRequired: nouvelEtat ofDescription: aLabel.
-    self inform:
-        'Ψ : "' , aLabel , '" est maintenant ' , (nouvelEtat ifTrue: [ 'obligatoire' ] ifFalse: [ 'facultatif' ]) , '.'
-        , String cr
-        , 'Horodatage : ' , DateAndTime now printString.
-    self updateInterface
+    self updateInterface.
+    self showStatus: 'Ψ : « ' , aLabel , ' » est maintenant ' , etat , '.'
 ]
 
 { #category : 'psi' }
@@ -539,19 +668,18 @@ AXPLFormApp >> runPsiEditOptions: aLabel [
     | desc texte options |
     desc := self psiEngine readDescription: aLabel.
     desc ifNil: [ ^ self ].
-    texte := UIManager default
-        request: 'Ψ — Options de "' , aLabel , '", séparées par des virgules :'
-        initialAnswer: (', ' join: (desc options collect: [ :each | each asString ])).
+    texte := self
+        ask: 'Options (A, B, C)'
+        title: 'Ψ — Options de « ' , aLabel , ' »'
+        initial: (', ' join: (desc options collect: [ :each | each asString ]))
+        okLabel: 'Enregistrer'.
     texte ifNil: [ ^ self ].
     options := self parseOptions: texte.
     [ self psiEngine setOptions: options ofDescription: aLabel ]
         on: Error
-        do: [ :err | ^ self inform: 'Ψ refusé : ' , err messageText ].
-    self inform:
-        'Ψ : options de "' , aLabel , '" : ' , (', ' join: options) , '.'
-        , String cr
-        , 'Horodatage : ' , DateAndTime now printString.
-    self updateInterface
+        do: [ :err | ^ self tell: err messageText title: 'Ψ refusé' ].
+    self updateInterface.
+    self showStatus: 'Ψ : options de « ' , aLabel , ' » : ' , (', ' join: options) , '.'
 ]
 
 { #category : 'psi' }
@@ -559,16 +687,13 @@ AXPLFormApp >> runPsiUndo [
     "↶ Montre la modification Ψ qui va être défaite, puis l'annule."
     | change |
     self psiEngine canUndo ifFalse: [
-        ^ self inform: 'Aucune modification Ψ à annuler.' ].
-    (UIManager default confirm:
-        'Annuler la dernière modification Ψ ?' , String cr
-        , '« ' , self psiEngine lastUndoableChange , ' »')
-        ifFalse: [ ^ self ].
+        ^ self tell: 'Aucune modification Ψ à annuler.' title: 'Annuler Ψ' ].
+    (self
+        confirm: 'Défaire : « ' , self psiEngine lastUndoableChange , ' » ?'
+        title: 'Annuler Ψ'
+        okLabel: 'Défaire') ifFalse: [ ^ self ].
     change := self undoLastPsiChange.
-    self inform:
-        'Ψ annulé : ' , change
-        , String cr
-        , 'Horodatage : ' , DateAndTime now printString.
+    self showStatus: 'Ψ annulé : ' , change
 ]
 
 { #category : 'psi' }
@@ -584,14 +709,13 @@ AXPLFormApp >> undoLastPsiChange [
 { #category : 'psi' }
 AXPLFormApp >> runPsiRemoveField: aLabel [
     "⑥ Ψ retire un champ entier du metaContainer."
-    (UIManager default confirm: 'Supprimer le champ "' , aLabel , '" ?')
-        ifFalse: [ ^ self ].
+    (self
+        confirm: 'Supprimer le champ « ' , aLabel , ' » ?'
+        title: 'Ψ — Supprimer'
+        okLabel: 'Supprimer') ifFalse: [ ^ self ].
     self psiEngine removeField: aLabel.
-    self inform:
-        'Ψ : champ "' , aLabel , '" supprimé.'
-        , String cr
-        , 'Horodatage : ' , DateAndTime now printString.
     self updateInterface.
+    self showStatus: 'Ψ : champ « ' , aLabel , ' » supprimé.'
 ]
 
 { #category : 'updating' }
@@ -604,20 +728,22 @@ AXPLFormApp >> canSave [
     Sinon, l'utilisateur est prévenu et la réponse est false."
     | invalides |
     self pendingErrors ifNotEmpty: [ :errors |
-        self inform:
+        self tell:
             'Impossible d''enregistrer : ces champs affichent une saisie refusée'
             , ' (l''objet garde l''ancienne valeur) :'
             , String cr
             , (errors associations
                 inject: ''
-                into: [ :acc :each | acc , '- ' , each key , ' : ' , each value asString , String cr ]).
+                into: [ :acc :each | acc , '- ' , each key , ' : ' , each value asString , String cr ])
+            title: 'Enregistrement impossible'.
         ^ false ].
     invalides := self invalidFields.
     invalides isEmpty ifTrue: [ ^ true ].
-    self inform:
-                'Impossible d''enregistrer, champs invalides :'
-                , String cr
-                , ((invalides collect: [ :d | '- ' , d label ]) inject: '' into: [ :acc :line | acc , line , String cr ]).
+    self
+        tell: 'Impossible d''enregistrer, champs invalides :'
+            , String cr
+            , ((invalides collect: [ :d | '- ' , d label ]) inject: '' into: [ :acc :line | acc , line , String cr ])
+        title: 'Enregistrement impossible'.
     ^ false
 ]
 
@@ -640,7 +766,9 @@ AXPLFormApp >> saveAs [
 AXPLFormApp >> showHiddenFieldsExplanation: aCollectionOfDescriptions [
     "② Explique en un seul écran pourquoi chaque champ masqué ne s'affiche
     pas au niveau courant, au lieu d'un bouton par champ."
-    self inform: (self hiddenFieldsExplanationText: aCollectionOfDescriptions)
+    ^ self
+        tell: (self hiddenFieldsExplanationText: aCollectionOfDescriptions)
+        title: 'Champs masqués'
 ]
 
 { #category : 'updating' }
@@ -686,12 +814,12 @@ AXPLFormApp >> showTrace [
     | log text path |
     log := self psiEngine traceLog.
     log isEmpty
-        ifTrue: [ ^ self inform: 'Aucune intercession enregistrée.' ].
+        ifTrue: [ ^ self tell: 'Aucune modification Ψ enregistrée.' title: 'Trace Ψ' ].
     text := log inject: '' into: [ :acc :each |
         acc , each key printString , ' — ' , each value , String cr ].
     path := FileLocator workingDirectory / ('axpl-trace-' , (DateAndTime now printString copyReplaceAll: ':' with: '-') , '.txt').
     path writeStreamDo: [ :stream | stream nextPutAll: text ].
-    self inform: text , String cr , 'Exportée vers : ' , path fullName.
+    ^ self tell: text , String cr , 'Exportée vers : ' , path fullName title: 'Trace Ψ'
 ]
 
 { #category : 'accessing' }
@@ -939,14 +1067,18 @@ AXPLFormApp >> openDossier: aName [
 { #category : 'dossiers' }
 AXPLFormApp >> runSaveDossierAs [
     | name |
-    name := UIManager default
-        request: 'Enregistrer le dossier sous le nom :'
-        initialAnswer: (currentDossierName ifNil: [ targetObject class name asString ]).
+    name := self
+        ask: 'Enregistrer le dossier sous le nom :'
+        title: 'Enregistrer sous'
+        initial: (currentDossierName ifNil: [ targetObject class name asString ])
+        okLabel: 'Enregistrer'.
     (name isNil or: [ name trimBoth isEmpty ]) ifTrue: [ ^ self ].
     ((self dossierNames includes: name trimBoth) and: [ name trimBoth ~= currentDossierName ])
         ifTrue: [
-            (UIManager default confirm: 'Le dossier « ' , name trimBoth , ' » existe déjà. Le remplacer ?')
-                ifFalse: [ ^ self ] ].
+            (self
+                confirm: 'Le dossier « ' , name trimBoth , ' » existe déjà. Le remplacer ?'
+                title: 'Enregistrer sous'
+                okLabel: 'Remplacer') ifFalse: [ ^ self ] ].
     self writeDossierNamed: name trimBoth
 ]
 
@@ -955,23 +1087,24 @@ AXPLFormApp >> writeDossierNamed: aName [
     | file |
     file := [ self saveDossierAs: aName ]
         on: Error
-        do: [ :err | ^ self inform: 'Enregistrement impossible : ' , err messageText ].
+        do: [ :err | ^ self tell: err messageText title: 'Enregistrement impossible' ].
     self refreshWindowTitle.
-    self inform: 'Enregistré : toutes les valeurs sont valides.' , String cr , file fullName
+    self showStatus: 'Enregistré : ' , file fullName
 ]
 
 { #category : 'dossiers' }
 AXPLFormApp >> runOpenDossier [
-    | names index |
+    | names name |
     names := self dossierNames.
     names ifEmpty: [
-        ^ self inform: 'Aucun dossier enregistré dans :' , String cr , self dossiersDirectory fullName ].
-    index := UIManager default chooseFrom: names title: 'Ouvrir un dossier'.
-    (index isNil or: [ index = 0 ]) ifTrue: [ ^ self ].
-    [ self openDossier: (names at: index) ]
+        ^ self tell: 'Aucun dossier enregistré dans :' , String cr , self dossiersDirectory fullName title: 'Ouvrir' ].
+    name := self choose: 'Dossier' title: 'Ouvrir un dossier' from: names initial: names first okLabel: 'Ouvrir'.
+    name ifNil: [ ^ self ].
+    [ self openDossier: name ]
         on: Error
-        do: [ :err | ^ self inform: 'Ouverture impossible : ' , err messageText ].
-    self inform: 'Dossier « ' , (names at: index) , ' » ouvert.'
+        do: [ :err | ^ self tell: err messageText title: 'Ouverture impossible' ].
+    levelDropList selectedItem ifNotNil: [
+        self showStatus: 'Dossier « ' , name , ' » ouvert.' ]
 ]
 
 { #category : 'commands' }
