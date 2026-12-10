@@ -1,4 +1,4 @@
-# AXΨL - formulaires adaptatifs pour Pharo
+# Framework AXΨL
 
 AXΨL crée des formulaires à partir des descriptions [SimpleRene](https://github.com/pharo-contributions/SimpleRene) et les affiche avec [Spec-Form](https://github.com/pharo-spec/Spec-Form). Chaque formulaire :
 
