@@ -41,7 +41,7 @@ AXPLFormAppTest >> testRenduParNiveau [
             assert: app displayedRowCount
             equals: visible size + (hidden isEmpty ifTrue: [ 0 ] ifFalse: [ 1 ]).
         self
-            assert: (app toolBarButtonNamed: 'Créer un champ…') notNil
+            assert: (app commandNamed: 'Nouveau champ…') notNil
             equals: lvl = AXPLFormBuilder mostPrivilegedLevel ].
 ]
 
@@ -106,8 +106,8 @@ AXPLFormAppTest >> testLesMenusGardentLeurHauteurDansUneGrandeFenetre [
 	[ app levelDropList selectItem: #expert.
 	window resize: 600 @ 1200.
 	self currentWorld doOneCycle.
-	self assert: app menuBar adapter widget height <= 25.
-	self assert: app toolBar adapter widget top - app menuBar adapter widget bottom < 15 ]
+	self assert: app menuBar adapter widget height <= 28.
+	self assert: app statusLabel adapter widget top - app menuBar adapter widget bottom < 20 ]
 		ensure: [ window close ]
 ]
 
@@ -153,8 +153,8 @@ AXPLFormAppTest >> testEtatInitialNeutre [
     self assert: app levelDropList selectedItem isNil.
     self assert: app formContainer layout presenters isEmpty.
     self assert: app bodyContainer layout presenters isEmpty.
-    self assert: (app toolBarButtonNamed: 'Ouvrir…') isEnabled.
-    self deny: (app toolBarButtonNamed: 'Enregistrer') isEnabled.
+    self assert: (app commandNamed: 'Ouvrir…') canBeExecuted.
+    self deny: (app commandNamed: 'Enregistrer') canBeExecuted.
 ]
 
 { #category : 'tests' }
@@ -164,7 +164,7 @@ AXPLFormAppTest >> testChoisirUnNiveauAfficheDirectementLeFormulaire [
     self
         assert: app displayedRowCount
         equals: ((AXPLFramework for: client) visibleFieldsAt: #base) size + 1.
-    self assert: (app toolBarButtonNamed: 'Enregistrer') isEnabled.
+    self assert: (app commandNamed: 'Enregistrer') canBeExecuted.
 ]
 
 { #category : 'tests' }

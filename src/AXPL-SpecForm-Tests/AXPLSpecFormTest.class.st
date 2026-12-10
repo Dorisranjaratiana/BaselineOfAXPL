@@ -25,7 +25,17 @@ AXPLSpecFormTest >> setUp [
 { #category : 'private' }
 AXPLSpecFormTest >> widgetsOf: aPresenter [
 	"La grille alterne label (SpLabelPresenter) et widget."
-	^ aPresenter layout presenters reject: [ :each | each isKindOf: SpLabelPresenter ]
+	^ (self cellsOf: aPresenter) reject: [ :each | each isKindOf: SpLabelPresenter ]
+]
+
+{ #category : 'helpers' }
+AXPLSpecFormTest >> cellsOf: aPresenter [
+	"Les cellules de la grille, sans les boîtes qui centrent verticalement
+	un label ou une case à cocher."
+	^ aPresenter layout presenters collect: [ :each |
+		(each class = SpPresenter and: [ each layout presenters size = 1 ])
+			ifTrue: [ each layout presenters first ]
+			ifFalse: [ each ] ]
 ]
 
 { #category : 'tests' }
@@ -41,7 +51,7 @@ AXPLSpecFormTest >> testUnLabelEtUnWidgetParChampVisible [
 { #category : 'tests' }
 AXPLSpecFormTest >> testLesLabelsMarquentLesChampsRequis [
 	| labels |
-	labels := ((framework specFormPresenterAt: #simple) layout presenters
+	labels := ((self cellsOf: (framework specFormPresenterAt: #simple))
 		select: [ :each | each isKindOf: SpLabelPresenter ])
 			collect: [ :each | each label ].
 	self assert: (labels includes: 'Nom *').

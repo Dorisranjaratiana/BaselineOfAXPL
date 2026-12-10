@@ -5,8 +5,10 @@ commandes Commander2 (CmCommand), dont Spec construit les menus
 commande est la fenêtre AXPLFormApp.
 
 	AXPLCommand                      abstrait
-	 ├─ AXPLOpenDossierCommand, AXPLSaveCommand, AXPLResetCommand     (menu Dossier)
+	 ├─ AXPLOpenDossierCommand, AXPLSaveCommand, AXPLSaveAsCommand,
+	 │  AXPLResetCommand, AXPLCloseCommand                          (menu Fichier)
 	 ├─ AXPLPsiCreateFieldCommand, AXPLPsiUndoCommand, AXPLTraceCommand (menu Ψ)
+	 ├─ AXPLGuideCommand, AXPLAboutCommand                          (menu Aide)
 	 └─ AXPLFieldCommand              abstrait : générées depuis une description
 	     ├─ AXPLExplainFieldCommand          Pourquoi ce champ ?
 	     ├─ AXPLRelabelFieldCommand          Renommer… (Ψ)
@@ -71,13 +73,6 @@ AXPLCommand >> asSpecCommand [
 { #category : 'testing' }
 AXPLCommand >> isPsiAvailable [
 	^ self app notNil and: [ self app isPsiAvailable ]
-]
-
-{ #category : 'accessing' }
-AXPLCommand class >> defaultToolbarLabel [
-	"Le texte court affiché sous l'icône dans la barre d'outils (nil : le
-	nom de la commande)."
-	^ nil
 ]
 
 { #category : 'testing' }

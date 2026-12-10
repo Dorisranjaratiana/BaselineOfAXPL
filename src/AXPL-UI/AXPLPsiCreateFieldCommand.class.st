@@ -34,13 +34,8 @@ AXPLPsiCreateFieldCommand >> execute [
 AXPLPsiCreateFieldCommand >> initialize [
 	super initialize.
 	self
-		name: 'Créer un champ…';
+		name: 'Nouveau champ…';
 		description: 'Ψ : ajouter un champ au formulaire pendant l''exécution.'
-]
-
-{ #category : 'accessing' }
-AXPLPsiCreateFieldCommand class >> defaultToolbarLabel [
-	^ 'Nouveau champ'
 ]
 
 { #category : 'testing' }

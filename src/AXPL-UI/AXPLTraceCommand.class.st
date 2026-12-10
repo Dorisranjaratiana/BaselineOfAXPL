@@ -34,7 +34,7 @@ AXPLTraceCommand >> execute [
 AXPLTraceCommand >> initialize [
 	super initialize.
 	self
-		name: 'Trace Ψ';
+		name: 'Trace Ψ…';
 		description: 'Ψ : historique horodaté des intercessions.'
 ]
 

@@ -3,18 +3,17 @@
 Slots principaux :
   - framework : la façade AXPLFramework — porte le metaContainer (source
     unique de vérité) et l'unique moteur Ψ, créés une seule fois dans targetObject:
-  - levelDropList : sélection du niveau utilisateur (⑨), à droite de la
-    barre d'outils ; le titre de la fenêtre indique le niveau choisi
+  - levelDropList : sélection du niveau utilisateur (⑨), à droite des
+    menus ; le titre de la fenêtre indique le niveau choisi
   - les actions passent toutes par des commandes Commander2 (AXPLCommand,
     objectif 3) : la barre de menus, la barre d'icônes à côté d'elle et le
     menu du clic droit sur chaque champ sont construits par Spec avec ces
     commandes, et leurs raccourcis clavier installés par Spec (actions:)
-  - toolBar : la barre d'outils sous les menus, boutons construits par
-    Spec depuis les commandes (asButtonPresenter), icône et texte : Ouvrir,
-    Enregistrer ; au niveau le plus privilégié s'ajoute le groupe Ψ
-    (Nouveau champ, Annuler Ψ, Trace Ψ). Réinitialiser n'est que dans le
-    menu Dossier, avec confirmation. Les commandes Ψ (isPsi) sont cachées
-    — pas seulement grisées — aux autres niveaux, dans les menus, la barre
+  - une seule ligne en haut : les menus Fichier, Champs, Ψ (niveau le
+    plus privilégié seulement) et Aide, construits par Spec depuis les
+    commandes, et la liste des niveaux à droite. Pas de barre d'outils :
+    aucune action n'est à deux endroits. Les commandes Ψ (isPsi) sont
+    cachées — pas seulement grisées — aux autres niveaux, dans les menus
     et le clic droit ;
     💾 dossiers STON rangés dans dossiersDirectory (par défaut
     <image>/axpl-dossiers)
@@ -33,7 +32,6 @@ Class {
 		'bodyContainer',
 		'statusLabel',
 		'targetObject',
-		'toolBar',
 		'framework',
 		'pendingErrors',
 		'dossiersDirectory',
@@ -48,24 +46,23 @@ Class {
 
 { #category : 'accessing' }
 AXPLFormApp class >> neutralHeight [
-    "Écran neutre : barre de titre, menus, barre d'outils (avec la liste
-    des niveaux) et le message, sans formulaire — mesuré sur une vraie
-    fenêtre."
+    "Écran neutre : barre de titre, ligne des menus et du niveau, et le
+    message, sans formulaire — mesuré sur une vraie fenêtre."
     ^ 60 + self menuBarHeight
 ]
 
 { #category : 'accessing' }
 AXPLFormApp class >> windowWidth [
-    "La barre d'outils Expert (texte à côté des icônes, niveau à droite)
-    tient sur cette largeur ; la même à tous les niveaux."
+    "Les menus et la liste des niveaux à droite tiennent sur cette
+    largeur ; la même à tous les niveaux."
     ^ 780
 ]
 
 { #category : 'accessing' }
 AXPLFormApp class >> menuBarHeight [
-    "Barre de menus (25) et barre d'outils (45, icône et nom), chacune
-    suivie de l'espacement (10) — mesurées sur une vraie fenêtre."
-    ^ 90
+    "La ligne des menus et de la liste des niveaux (28) et l'espacement
+    qui la suit — mesurés sur une vraie fenêtre."
+    ^ 36
 ]
 
 { #category : 'instance creation' }
@@ -81,35 +78,27 @@ AXPLFormApp class >> openOn: anAXPLFramework level: aLevel [
 
 { #category : 'accessing' }
 AXPLFormApp class >> neutralMessage [
-    ^ 'Choisissez un niveau dans la liste à droite de la barre pour afficher le formulaire.'
-]
-
-{ #category : 'accessing' }
-AXPLFormApp >> toolBar [
-	"La barre d'icônes, en haut à côté des menus."
-	^ toolBar
+    ^ 'Choisissez un niveau dans la liste en haut à droite pour afficher le formulaire.'
 ]
 
 { #category : 'layout' }
 AXPLFormApp >> defaultLayout [
-    "Hauteurs fixes posées sur des boîtes qui ne sont jamais
-    reconstruites : menuContainer et toolBar, eux, sont reconstruits à
-    chaque changement (refreshMenuBar, refreshToolBar) et Spec oubliait
-    alors leur hauteur — la place en trop d'une grande fenêtre allait
-    autour des menus. La liste des niveaux est à droite de la barre, hors
-    de la partie reconstruite : reconstruite, une liste démarrant sans
-    sélection efface son choix (verifyInitialStatus)."
+    "Une seule ligne en haut : les menus, et la liste des niveaux à droite.
+    Hauteur fixe posée sur des boîtes jamais reconstruites : menuContainer
+    est reconstruit à chaque changement de menus (refreshMenuBar) et Spec
+    oubliait alors sa hauteur — la place en trop d'une grande fenêtre
+    allait autour des menus. La liste des niveaux est hors de la partie
+    reconstruite : reconstruite, une liste démarrant sans sélection
+    efface son choix (verifyInitialStatus)."
     ^ SpBoxLayout newTopToBottom
         spacing: 8;
         borderWidth: 12;
-        add: (SpBoxLayout newTopToBottom add: menuContainer; yourself)
-            withConstraints: [ :c | c height: 25; expand: false ];
         add: (SpBoxLayout newLeftToRight
                 spacing: 8;
-                add: toolBar;
+                add: (SpBoxLayout newTopToBottom add: menuContainer; yourself);
                 add: levelDropList width: 170;
                 yourself)
-            withConstraints: [ :c | c height: 30; expand: false ];
+            withConstraints: [ :c | c height: 28; expand: false ];
         add: statusLabel expand: false;
         add: bodyContainer expand: true;
         yourself
@@ -173,8 +162,6 @@ AXPLFormApp >> initializePresenters [
     bodyContainer layout: SpBoxLayout newVertical.
     menuContainer := self newPresenter.
     menuContainer layout: SpBoxLayout newVertical.
-    toolBar := self newPresenter.
-    self refreshToolBar.
     self refreshMenuBar.
 ]
 
@@ -184,7 +171,7 @@ AXPLFormApp >> initializeWindow: aWindowPresenter [
     aWindowPresenter
         title: self windowTitle;
         initialExtent: self class windowWidth @ self class neutralHeight.
-    "Raccourcis clavier des commandes Dossier et Ψ : Spec les installe
+    "Raccourcis clavier des commandes Fichier, Ψ et Aide : Spec les installe
     dans la fenêtre depuis le groupe de commandes donné à actions:, et ils
     marchent quel que soit le champ qui a le focus. Posés sur le
     presenter lui-même, ils n'étaient pas installés (constaté sur une
@@ -277,6 +264,78 @@ AXPLFormApp >> resetInterface [
     self showNeutralState.
 ]
 
+{ #category : 'aide' }
+AXPLFormApp >> guideText [
+	^ 'AXΨL — Guide d''utilisation
+
+1. Choisir un niveau
+   La liste en haut à droite : Simple, Base ou Expert. Le formulaire ne
+   montre que les champs utiles à ce niveau ; le bouton « champs
+   masqués » dit pourquoi les autres sont cachés. Le titre de la fenêtre
+   rappelle le niveau.
+
+2. Remplir le formulaire
+   Chaque saisie est vérifiée tout de suite. Survolez le nom d''un champ
+   pour son explication ; clic droit : « Pourquoi ce champ ? »
+   (Shift+Ctrl+P).
+
+3. Fichier
+   Ouvrir… (Shift+Ctrl+O). Enregistrer (Shift+Ctrl+S) : dans le dossier
+   ouvert, le nom n''est demandé que la première fois. Enregistrer
+   sous… : sous un nouveau nom. Réinitialiser… : efface les saisies,
+   après confirmation. Fermer.
+
+4. Champs
+   Un sous-menu par champ affiché, avec ses commandes — les mêmes qu''au
+   clic droit sur le champ. Elles sont générées depuis la description
+   du champ.
+
+5. Ψ — réflexivité (niveau Expert seulement)
+   Nouveau champ… (Shift+Ctrl+N), Annuler Ψ (Shift+Ctrl+U), Trace Ψ…
+   (Shift+Ctrl+T). Au clic droit sur un champ : le renommer, changer son
+   niveau, le rendre obligatoire ou facultatif, modifier ses options ou
+   son explication, le supprimer. Chaque modification est tracée,
+   annulable et enregistrée avec le dossier.
+
+Aide : ce guide (F1) et « À propos d''AXΨL ».'
+]
+
+{ #category : 'aide' }
+AXPLFormApp >> aboutText [
+	^ 'AXΨL — Framework {A, X, Ψ, L}
+
+A  adaptatif : le formulaire suit le niveau de l''utilisateur
+X  explicable : chaque champ dit pourquoi il est là, ou caché
+Ψ  réflexif : les descriptions se modifient pendant l''exécution
+L  généré : l''interface est produite depuis les descriptions
+
+Pharo 13 · SimpleRene · Spec · Spec-Form · Commander'
+]
+
+{ #category : 'aide' }
+AXPLFormApp >> openGuide [
+	^ self openReadOnlyText: self guideText titled: 'AXΨL — Guide d''utilisation' extent: 560 @ 560
+]
+
+{ #category : 'aide' }
+AXPLFormApp >> openAbout [
+	^ self openReadOnlyText: self aboutText titled: 'À propos d''AXΨL' extent: 460 @ 240
+]
+
+{ #category : 'aide' }
+AXPLFormApp >> openReadOnlyText: aString titled: aTitle extent: aPoint [
+	"Une petite fenêtre de texte en lecture seule (guide, à propos)."
+	| text |
+	text := SpTextPresenter new
+		text: aString;
+		beNotEditable;
+		yourself.
+	^ text open
+		title: aTitle;
+		resize: aPoint;
+		yourself
+]
+
 { #category : 'actions' }
 AXPLFormApp >> runReset [
     "Réinitialiser (menu Dossier) efface les saisies : on demande d'abord."
@@ -291,9 +350,8 @@ AXPLFormApp >> showNeutralState [
     formPresenter := nil.
     formContainer layout: SpBoxLayout newVertical.
     bodyContainer layout: SpBoxLayout newVertical.
-    statusLabel label: self class neutralMessage.
+    self showStatus: self class neutralMessage.
     self refreshWindowTitle.
-    self refreshToolBar.
     self refreshMenuBar.
 ]
 
@@ -537,29 +595,45 @@ AXPLFormApp >> runPsiRemoveField: aLabel [
 ]
 
 { #category : 'updating' }
-AXPLFormApp >> save [
+AXPLFormApp >> canSave [
     "Valide chaque champ du metaContainer (règles réelles de SimpleRene :
     beRequired, bePositive, conditions personnalisées...) avant de confirmer
     l'enregistrement. Les valeurs sont déjà sur targetObject au fil de la
     saisie (cf. AXPLSpecVisitor) ; si toutes sont valides, le dossier
-    (valeurs + modifications Ψ) est écrit dans un fichier STON."
+    (valeurs + modifications Ψ) peut être écrit dans un fichier STON.
+    Sinon, l'utilisateur est prévenu et la réponse est false."
     | invalides |
     self pendingErrors ifNotEmpty: [ :errors |
-        ^ self inform:
+        self inform:
             'Impossible d''enregistrer : ces champs affichent une saisie refusée'
             , ' (l''objet garde l''ancienne valeur) :'
             , String cr
             , (errors associations
                 inject: ''
-                into: [ :acc :each | acc , '- ' , each key , ' : ' , each value asString , String cr ]) ].
+                into: [ :acc :each | acc , '- ' , each key , ' : ' , each value asString , String cr ]).
+        ^ false ].
     invalides := self invalidFields.
-    invalides isEmpty
-        ifTrue: [ self runSaveDossier ]
-        ifFalse: [
-            self inform:
+    invalides isEmpty ifTrue: [ ^ true ].
+    self inform:
                 'Impossible d''enregistrer, champs invalides :'
                 , String cr
-                , ((invalides collect: [ :d | '- ' , d label ]) inject: '' into: [ :acc :line | acc , line , String cr ]) ].
+                , ((invalides collect: [ :d | '- ' , d label ]) inject: '' into: [ :acc :line | acc , line , String cr ]).
+    ^ false
+]
+
+{ #category : 'actions' }
+AXPLFormApp >> save [
+    "Fichier ▸ Enregistrer : écrit dans le dossier ouvert sans rien
+    demander ; le nom n'est demandé que la première fois."
+    self canSave ifFalse: [ ^ self ].
+    currentDossierName ifNil: [ ^ self runSaveDossierAs ].
+    self writeDossierNamed: currentDossierName
+]
+
+{ #category : 'actions' }
+AXPLFormApp >> saveAs [
+    "Fichier ▸ Enregistrer sous… : demande toujours un nom."
+    self canSave ifTrue: [ self runSaveDossierAs ]
 ]
 
 { #category : 'updating' }
@@ -696,12 +770,9 @@ AXPLFormApp >> updateInterface [
     "Titre contextuel ; les nouveaux widgets affichent les valeurs de
     l'objet, donc aucune saisie refusée en attente."
     pendingErrors := Dictionary new.
-    statusLabel label: ''.
+    self showStatus: ''.
     self refreshWindowTitle.
 
-    "Icônes construites depuis les commandes : Ψ et la trace ne sont
-    actives qu'au niveau le plus privilégié (canBeExecuted)."
-    self refreshToolBar.
 
     "⑦ Génération des widgets (L) par Spec-Form : la grille label / champ
     est dessinée par Spec-Form (pharo-spec/Spec-Form), alimentée par AXΨL."
@@ -756,6 +827,14 @@ AXPLFormApp >> updateInterface [
 ]
 
 { #category : 'updating' }
+AXPLFormApp >> showStatus: aString [
+    "La ligne de message, sous les menus : cachée quand il n'y a rien à
+    dire, pour ne pas laisser une bande vide au-dessus du formulaire."
+    statusLabel label: aString.
+    statusLabel visible: aString notEmpty
+]
+
+{ #category : 'updating' }
 AXPLFormApp >> windowTitle [
     "« ClientHopital — AXΨL · Expert — patient1 » : le titre dit toujours
     le niveau et le dossier ouvert."
@@ -791,7 +870,7 @@ AXPLFormApp >> validationOf: aDescription changedTo: messageOrNil [
     messageOrNil
         ifNil: [ self pendingErrors removeKey: aDescription label ifAbsent: [ ] ]
         ifNotNil: [ self pendingErrors at: aDescription label put: messageOrNil ].
-    statusLabel label: (messageOrNil
+    self showStatus: (messageOrNil
         ifNil: [
             self pendingErrors
                 ifEmpty: [ '' ]
@@ -853,13 +932,13 @@ AXPLFormApp >> openDossier: aName [
     targetObject := loaded targetObject.
     currentDossierName := aName trimBoth.
     levelDropList selectedItem
-        ifNil: [ statusLabel label: 'Dossier « ' , currentDossierName , ' » ouvert — choisissez un niveau.' ]
+        ifNil: [ self showStatus: 'Dossier « ' , currentDossierName , ' » ouvert — choisissez un niveau.' ]
         ifNotNil: [ self updateInterface ]
 ]
 
 { #category : 'dossiers' }
-AXPLFormApp >> runSaveDossier [
-    | name file |
+AXPLFormApp >> runSaveDossierAs [
+    | name |
     name := UIManager default
         request: 'Enregistrer le dossier sous le nom :'
         initialAnswer: (currentDossierName ifNil: [ targetObject class name asString ]).
@@ -868,9 +947,16 @@ AXPLFormApp >> runSaveDossier [
         ifTrue: [
             (UIManager default confirm: 'Le dossier « ' , name trimBoth , ' » existe déjà. Le remplacer ?')
                 ifFalse: [ ^ self ] ].
-    file := [ self saveDossierAs: name ]
+    self writeDossierNamed: name trimBoth
+]
+
+{ #category : 'dossiers' }
+AXPLFormApp >> writeDossierNamed: aName [
+    | file |
+    file := [ self saveDossierAs: aName ]
         on: Error
         do: [ :err | ^ self inform: 'Enregistrement impossible : ' , err messageText ].
+    self refreshWindowTitle.
     self inform: 'Enregistré : toutes les valeurs sont valides.' , String cr , file fullName
 ]
 
@@ -923,35 +1009,53 @@ AXPLFormApp class >> buildFieldGroupFor: aDescription with: anAXPLFormApp [
 ]
 
 { #category : 'commands' }
-AXPLFormApp class >> buildDossierGroupWith: anAXPLFormApp [
-	^ (CmCommandGroup named: 'Dossier') asSpecGroup
-		register: AXPLOpenDossierCommand forSpec;
-		register: AXPLSaveCommand forSpec;
-		register: AXPLResetCommand forSpec;
+AXPLFormApp class >> section: aName with: aCollectionOfCommandClasses [
+	"Une partie d'un menu : Spec la sépare des autres par un trait."
+	| group |
+	group := (CmCommandGroup named: aName) asSpecGroup.
+	group beDisplayedAsGroup.
+	aCollectionOfCommandClasses do: [ :each | group register: each forSpec ].
+	^ group
+]
+
+{ #category : 'commands' }
+AXPLFormApp class >> buildFileGroupWith: anAXPLFormApp [
+	^ (CmCommandGroup named: 'Fichier') asSpecGroup
+		register: (self section: 'Dossier' with: { AXPLOpenDossierCommand. AXPLSaveCommand. AXPLSaveAsCommand });
+		register: (self section: 'Effacer' with: { AXPLResetCommand });
+		register: (self section: 'Fenêtre' with: { AXPLCloseCommand });
+		yourself
+]
+
+{ #category : 'commands' }
+AXPLFormApp class >> buildHelpGroupWith: anAXPLFormApp [
+	^ (CmCommandGroup named: 'Aide') asSpecGroup
+		register: AXPLGuideCommand forSpec;
+		register: AXPLAboutCommand forSpec;
 		yourself
 ]
 
 { #category : 'commands' }
 AXPLFormApp class >> buildPsiGroupWith: anAXPLFormApp [
 	^ (CmCommandGroup named: 'Ψ') asSpecGroup
-		register: AXPLPsiCreateFieldCommand forSpec;
-		register: AXPLPsiUndoCommand forSpec;
-		register: AXPLTraceCommand forSpec;
+		register: (self section: 'Créer' with: { AXPLPsiCreateFieldCommand });
+		register: (self section: 'Historique' with: { AXPLPsiUndoCommand. AXPLTraceCommand });
 		yourself
 ]
 
 { #category : 'commands' }
 AXPLFormApp class >> buildMenuBarGroupWith: anAXPLFormApp [
-	"beDisplayedAsGroup : sinon Spec affiche ce groupe comme UN menu
-	« Menu » contenant Dossier, Champs et Ψ (constaté par la CI). Le menu
-	Ψ n'existe qu'au niveau le plus privilégié."
+	"Fichier, Champs, Ψ (niveau le plus privilégié seulement), Aide.
+	beDisplayedAsGroup : sinon Spec affiche ce groupe comme UN menu
+	« Menu » contenant les autres (constaté par la CI)."
 	| group |
 	group := (CmCommandGroup named: 'Menu') asSpecGroup.
 	group beDisplayedAsGroup.
-	group register: (self buildDossierGroupWith: anAXPLFormApp).
+	group register: (self buildFileGroupWith: anAXPLFormApp).
 	group register: (self buildFieldsGroupWith: anAXPLFormApp).
 	anAXPLFormApp isPsiAvailable ifTrue: [
 		group register: (self buildPsiGroupWith: anAXPLFormApp) ].
+	group register: (self buildHelpGroupWith: anAXPLFormApp).
 	^ group
 ]
 
@@ -960,6 +1064,20 @@ AXPLFormApp >> withThisContext: aCommandOrGroup [
 	"Donne la fenêtre comme contexte à toutes les commandes du groupe
 	(ce que Spec fait pour rootCommandsGroup)."
 	^ SpRecursiveContextSetter visit: aCommandOrGroup toSetContext: self
+]
+
+{ #category : 'commands' }
+AXPLFormApp >> commandNamed: aName [
+	"La commande de ce nom dans les menus, où qu'elle soit (un menu peut
+	être fait de parties séparées par un trait), ou nil."
+	| search |
+	search := nil.
+	search := [ :group |
+		group entries do: [ :each |
+			each name = aName ifTrue: [ ^ each ].
+			(each respondsTo: #entries) ifTrue: [ search value: each ] ] ].
+	search value: self menuCommands.
+	^ nil
 ]
 
 { #category : 'commands' }
@@ -1002,68 +1120,13 @@ AXPLFormApp >> fieldActionsAt: aLabel [
 
 { #category : 'commands' }
 AXPLFormApp >> windowActionsGroup [
-	"Les commandes Dossier et Ψ : Spec en installe les raccourcis clavier
+	"Les commandes Fichier, Ψ et Aide : Spec en installe les raccourcis clavier
 	dans la fenêtre."
 	^ self withThisContext: ((CmCommandGroup named: 'Fenêtre') asSpecGroup
-		register: (self class buildDossierGroupWith: self);
+		register: (self class buildFileGroupWith: self);
 		register: (self class buildPsiGroupWith: self);
+		register: (self class buildHelpGroupWith: self);
 		yourself)
-]
-
-{ #category : 'commands' }
-AXPLFormApp class >> toolBarCommandClasses [
-	"Les commandes de la barre d'outils : les plus fréquentes du menu
-	Dossier, puis le groupe Ψ (montré seulement au niveau le plus
-	privilégié). Réinitialiser, destructif, reste dans le menu."
-	^ {
-		{ AXPLOpenDossierCommand. AXPLSaveCommand }.
-		{ AXPLPsiCreateFieldCommand. AXPLPsiUndoCommand. AXPLTraceCommand } }
-]
-
-{ #category : 'commands' }
-AXPLFormApp >> refreshToolBar [
-	"La barre d'outils, reconstruite depuis les commandes à chaque
-	changement : chaque bouton est construit par Spec depuis sa commande
-	(asButtonPresenter), avec l'icône et le texte à côté. Un groupe n'est
-	montré que si ses commandes le sont (shows:) ; un trait sépare les
-	groupes. Un bouton est grisé seulement quand sa commande est
-	momentanément impossible (canBeExecuted : rien à annuler, pas de
-	niveau choisi pour Enregistrer)."
-	| layout groups |
-	layout := SpBoxLayout newLeftToRight spacing: 6; yourself.
-	groups := self class toolBarCommandClasses
-		collect: [ :group | group select: [ :each | self shows: each ] ]
-		thenSelect: [ :group | group notEmpty ].
-	groups
-		do: [ :group |
-			group do: [ :each |
-				| button |
-				button := self toolBarButtonFor: each.
-				layout add: button width: (self toolBarWidthOf: button) ] ]
-		separatedBy: [ layout add: (self newLabel label: '|') expand: false ].
-	toolBar layout: layout
-]
-
-{ #category : 'commands' }
-AXPLFormApp >> toolBarButtonFor: aCommandClass [
-	"Un bouton construit par Spec depuis la commande : icône, texte court
-	(defaultToolbarLabel, sinon le nom), nom complet et raccourci en bulle
-	d'aide, état suivant canBeExecuted."
-	| specCommand button |
-	specCommand := self withThisContext: aCommandClass forSpec.
-	button := specCommand asButtonPresenter.
-	button owner: self.
-	aCommandClass defaultToolbarLabel ifNotNil: [ :label | button label: label ].
-	button help: (self helpTextFor: specCommand).
-	^ button
-]
-
-{ #category : 'commands' }
-AXPLFormApp >> toolBarWidthOf: aButton [
-	"Largeur d'un bouton de la barre : son texte, l'icône et les marges.
-	Sans largeur, Spec donnait la même à tous et coupait les plus longs
-	(« Nouveau chan… »)."
-	^ (StandardFonts buttonFont widthOfString: aButton label) + 40
 ]
 
 { #category : 'testing' }
@@ -1071,28 +1134,6 @@ AXPLFormApp >> shows: aCommandClass [
 	"Les commandes Ψ ne sont montrées qu'au niveau le plus privilégié :
 	ailleurs elles sont cachées, pas grisées."
 	^ aCommandClass isPsi not or: [ self isPsiAvailable ]
-]
-
-{ #category : 'commands' }
-AXPLFormApp >> toolBarButtons [
-	"Les boutons de la barre d'outils, de gauche à droite."
-	^ (toolBar layout presenters select: [ :each | each isKindOf: SpButtonPresenter ]) asArray
-]
-
-{ #category : 'commands' }
-AXPLFormApp >> helpTextFor: aSpCommand [
-	"« Enregistrer (Shift+Ctrl+S) » : le nom et le raccourci de la
-	commande, écrit comme dans les menus (KMShortcutPrinter)."
-	^ aSpCommand hasShortcutKey
-		ifTrue: [ aSpCommand name , ' (' , (KMShortcutPrinter toString: aSpCommand shortcutKey) , ')' ]
-		ifFalse: [ aSpCommand name ]
-]
-
-{ #category : 'commands' }
-AXPLFormApp >> toolBarButtonNamed: aCommandName [
-	"Le bouton icône de la commande de ce nom (sa bulle d'aide commence
-	par le nom de la commande)."
-	^ self toolBarButtons detect: [ :each | each help beginsWith: aCommandName ] ifNone: [ nil ]
 ]
 
 { #category : 'commands' }

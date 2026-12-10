@@ -43,9 +43,18 @@ AXPLSpecFormBuilder >> appendWidget: aWidget description: aDescription [
 	self labels at: aDescription put: label.
 	self widgets at: aDescription put: aWidget.
 	self markDescription: aDescription with: nil.
+	"Le nom et la case à cocher sont centrés verticalement sur leur ligne,
+	dans une petite boîte : posés en haut de la ligne (le défaut de la
+	grille), le nom était plus haut que son champ, et la case d'« Urgent »
+	paraissait décalée sous son nom — elle se voyait mal (constaté sur une
+	vraie fenêtre). Les autres champs gardent toute la hauteur de leur
+	case. (Centrer par les contraintes de la grille agrandissait toutes
+	les lignes.)"
 	builder
-		add: label;
-		add: aWidget;
+		add: (self centeredVertically: label);
+		add: ((aWidget isKindOf: SpCheckBoxPresenter)
+			ifTrue: [ self centeredVertically: aWidget ]
+			ifFalse: [ aWidget ]);
 		nextRow
 ]
 
@@ -208,4 +217,15 @@ AXPLSpecFormBuilder >> write: anObject description: aDescription [
 	self markDescription: aDescription with: message.
 	presenter notifyValidationOf: aDescription message: message.
 	^ message
+]
+
+{ #category : 'private' }
+AXPLSpecFormBuilder >> centeredVertically: aPresenter [
+	"Une boîte qui centre aPresenter verticalement, calé à gauche."
+	^ presenter newPresenter
+		layout: (SpBoxLayout newLeftToRight
+			vAlignCenter;
+			add: aPresenter expand: false;
+			yourself);
+		yourself
 ]

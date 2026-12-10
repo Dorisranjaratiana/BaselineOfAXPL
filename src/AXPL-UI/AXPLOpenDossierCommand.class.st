@@ -38,8 +38,3 @@ AXPLOpenDossierCommand >> initialize [
 		name: 'Ouvrir…';
 		description: 'Ouvrir un dossier enregistré (valeurs et modifications Ψ).'
 ]
-
-{ #category : 'accessing' }
-AXPLOpenDossierCommand class >> defaultToolbarLabel [
-	^ 'Ouvrir'
-]

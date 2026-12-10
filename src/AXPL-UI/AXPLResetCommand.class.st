@@ -29,6 +29,6 @@ AXPLResetCommand >> execute [
 AXPLResetCommand >> initialize [
 	super initialize.
 	self
-		name: 'Réinitialiser';
+		name: 'Réinitialiser…';
 		description: 'Tout effacer : nouvel objet, formulaire d''origine, écran neutre.'
 ]
