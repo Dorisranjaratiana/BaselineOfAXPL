@@ -51,7 +51,7 @@ AXPLFormApp class >> neutralHeight [
     "Écran de départ, avant le choix d'un niveau : barre de titre, ligne
     des menus et du niveau, et « Choisissez un niveau. » — mesuré sur une
     vraie fenêtre."
-    ^ 68 + self menuBarHeight
+    ^ 80 + self menuBarHeight
 ]
 
 { #category : 'accessing' }
@@ -250,7 +250,8 @@ AXPLFormApp >> initialize [
 
 { #category : 'initialization' }
 AXPLFormApp >> initializePresenters [
-    statusLabel := self newLabel label: self class neutralMessage.
+    statusLabel := self newLabel.
+    statusLabel visible: false.
     "Aucun niveau sélectionné au départ (startWithoutSelection doit précéder
     items:, sinon Spec2 sélectionne d'office le premier) : choisir un
     niveau affiche directement son formulaire — d'où l'absence de bouton
@@ -264,7 +265,7 @@ AXPLFormApp >> initializePresenters [
     formContainer := self newPresenter.
     formContainer layout: SpBoxLayout newVertical.
     bodyContainer := self newPresenter.
-    bodyContainer layout: SpBoxLayout newVertical.
+    bodyContainer layout: self neutralBodyLayout.
     menuContainer := self newPresenter.
     menuContainer layout: SpBoxLayout newVertical.
     self refreshMenuBar.
@@ -565,12 +566,23 @@ AXPLFormApp >> runReset [
 ]
 
 { #category : 'updating' }
+AXPLFormApp >> neutralBodyLayout [
+    "« Choisissez un niveau. » juste sous la liste des niveaux, aligné
+    sur elle : le message montre où cliquer."
+    ^ SpBoxLayout newLeftToRight
+        add: self newLabel expand: true;
+        add: (self newLabel label: self class neutralMessage; yourself)
+            width: self class levelListWidth;
+        yourself
+]
+
+{ #category : 'updating' }
 AXPLFormApp >> showNeutralState [
     self window ifNotNil: [ :w | w resize: self class windowWidth @ self class neutralHeight ].
     formPresenter := nil.
     formContainer layout: SpBoxLayout newVertical.
-    bodyContainer layout: SpBoxLayout newVertical.
-    self showStatus: self class neutralMessage.
+    self showStatus: ''.
+    bodyContainer layout: self neutralBodyLayout.
     self refreshWindowTitle.
     self refreshMenuBar.
 ]

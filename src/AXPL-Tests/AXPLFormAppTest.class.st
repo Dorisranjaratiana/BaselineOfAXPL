@@ -152,7 +152,7 @@ AXPLFormAppTest >> testEtatInitialNeutre [
     seule l'icône Ouvrir est active."
     self assert: app levelDropList selectedItem isNil.
     self assert: app formContainer layout presenters isEmpty.
-    self assert: app bodyContainer layout presenters isEmpty.
+    self assert: app bodyContainer layout presenters last label equals: AXPLFormApp neutralMessage.
     self assert: (app commandNamed: 'Ouvrir…') canBeExecuted.
     self deny: (app commandNamed: 'Enregistrer') canBeExecuted.
 ]
@@ -175,7 +175,7 @@ AXPLFormAppTest >> testAnnulerDepuisExpertRevientALEcranNeutre [
     app resetInterface.
     self assert: app levelDropList selectedItem isNil.
     self assert: app formContainer layout presenters isEmpty.
-    self assert: app bodyContainer layout presenters isEmpty.
+    self assert: app bodyContainer layout presenters last label equals: AXPLFormApp neutralMessage.
 ]
 
 { #category : 'tests' }
@@ -431,6 +431,27 @@ AXPLFormAppTest >> testLaListeDesNiveauxEstA15cmDApresAideEtLaFenetreFinitApres 
 				ifTrue: [ self assert: (gap between: AXPLFormApp menuGap - 3 and: AXPLFormApp menuGap + 3)
 						description: 'Expert : ' , gap printString , ' pixels entre Aide et la liste' ]
 				ifFalse: [ self assert: gap > AXPLFormApp menuGap ] ] ]
+		ensure: [
+			window close.
+			self currentWorld extent: worldExtent ]
+]
+
+{ #category : 'tests' }
+AXPLFormAppTest >> testChoisissezUnNiveauSousLaListe [
+	"Écran de départ : « Choisissez un niveau. » juste sous la liste des
+	niveaux, aligné sur son bord gauche."
+	| window worldExtent message list |
+	worldExtent := self currentWorld extent.
+	self currentWorld extent: (worldExtent max: 1600 @ 1000).
+	window := app open.
+	[ window resize: AXPLFormApp windowWidth @ AXPLFormApp neutralHeight.
+	self currentWorld doOneCycle.
+	message := app bodyContainer layout presenters last.
+	list := app levelDropList adapter widget.
+	self assert: message label equals: 'Choisissez un niveau.'.
+	self assert: (message adapter widget left - list left) abs <= 2.
+	self assert: message adapter widget top >= list bottom.
+	self assert: message adapter widget top + StandardFonts defaultFont height <= (window adapter widget bottom - 4) ]
 		ensure: [
 			window close.
 			self currentWorld extent: worldExtent ]
