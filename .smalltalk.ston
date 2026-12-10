@@ -1,0 +1,13 @@
+SmalltalkCISpec {
+  #loading : [
+    SCIMetacelloLoadSpec {
+      #baseline : 'AXPL',
+      #load : [ 'core' ],
+      #onConflict : #useIncoming,
+      #onUpgrade : #useIncoming,
+      #ignoreImage : true,
+      #directory : 'src',
+      #platforms : [ #pharo ]
+    }
+  ]
+}
