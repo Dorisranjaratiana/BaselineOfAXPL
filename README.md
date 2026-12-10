@@ -10,10 +10,10 @@ Cette version ne contient **pas de partie web**.
 |---|---|---|
 | Réutiliser **SimpleRene** au lieu d'en réécrire une version | `BaselineOfAXPL` (dépendance épinglée sur un commit), `AXPL-Descriptions` (méthodes d'extension et propriétés de `SRDescription`, jamais de copie) | [Dépendance](#dépendance) |
 | Dessiner les formulaires avec **Spec-Form** | `AXPL-SpecForm` : `AXPLSpecFormPresenter` (sous-classe de `SFContainerPresenter`) dans la fenêtre `AXPLFormApp` | [Dépendance](#dépendance) |
-| **Objectif 2** — « créer une petite hiérarchie de contexte ; par exemple un contexte peut enlever les descriptions qui sont optionnelles » | `AXPLContext`, `AXPLLevelContext`, `AXPLRequiredOnlyContext`, `AXPLCompositeContext` ; case « Obligatoires seulement » dans la fenêtre | [Contextes](#contextes-objectif-2) |
-| **Objectif 3** — « créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) » | `AXPLCommand`, `AXPLFieldCommand` (Commander2) générées depuis chaque description ; barre de menus, clic droit sur chaque champ, barre d'outils standard de Spec construites avec ces commandes ; raccourcis clavier | [Commandes et menus](#commandes-et-menus-objectif-3) |
+| **Objectif 2** — « créer une petite hiérarchie de contexte ; par exemple un contexte peut enlever les descriptions qui sont optionnelles » | `AXPLContext`, `AXPLLevelContext`, `AXPLRequiredOnlyContext`, `AXPLCompositeContext` ; la fenêtre affiche le contexte du niveau choisi | [Contextes](#contextes-objectif-2) |
+| **Objectif 3** — « créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) » | `AXPLCommand`, `AXPLFieldCommand` (Commander2) générées depuis chaque description ; barre de menus, clic droit sur chaque champ, barre d'outils construits par Spec avec ces commandes, les commandes Ψ cachées hors du niveau Expert ; raccourcis clavier | [Commandes et menus](#commandes-et-menus-objectif-3) |
 
-Tout est vérifié par **174 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
+Tout est vérifié par **171 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
 
 ## Essayer
 
@@ -156,7 +156,7 @@ framework hiddenFieldsIn: AXPLContext requiredOnly.
 (AXPLContext level: #simple) reasonForHiding: allergies.    "'visible à partir du niveau Expert'"
 ```
 
-Chaque contexte dit **pourquoi** il masque un champ (②). Dans `AXPLFormApp`, la case **« Obligatoires seulement »** combine le niveau choisi et `AXPLRequiredOnlyContext` ; le bouton des champs masqués donne la raison de chaque masquage. Un nouveau contexte est une simple sous-classe d'`AXPLContext` : le framework n'a pas à changer.
+Chaque contexte dit **pourquoi** il masque un champ (②). Les contextes se combinent (`AXPLContext >> &`, par exemple un niveau et `AXPLRequiredOnlyContext`) ; `AXPLContextTest` le vérifie. Dans `AXPLFormApp`, le contexte est celui du niveau choisi, et le bouton des champs masqués donne la raison de chaque masquage. Un nouveau contexte est une simple sous-classe d'`AXPLContext` : le framework n'a pas à changer.
 
 ## Commandes et menus (objectif 3)
 
@@ -184,15 +184,15 @@ AXPLFieldCommand commandsFor: (framework psiEngine readDescription: 'Sexe').
 
 | Où | Construit par Spec avec |
 |---|---|
-| Barre de menus *Dossier / Champs / Ψ* (le menu *Champs* a un sous-menu par champ affiché) | `asMenuBarPresenter` |
+| Barre de menus *Dossier / Champs*, plus *Ψ* en Expert (le menu *Champs* a un sous-menu par champ affiché ; Réinitialiser, avec confirmation, n'est que dans le menu *Dossier*) | `asMenuBarPresenter` |
 | **Clic droit** sur le nom d'un champ ou dans sa zone de saisie : les commandes de ce champ | `actions:` |
-| Barre d'outils standard de Spec (`SpToolbarPresenter`), sous les menus comme dans les outils de Pharo : icône et nom — Ouvrir, Enregistrer, Réinitialiser à gauche ; Nouveau champ, Annuler Ψ, Trace Ψ à droite ; nom complet et raccourci en bulle d'aide ; actifs seulement si la commande est exécutable | `fillWith:` |
+| Barre d'outils sous les menus, icône et texte : *Ouvrir*, *Enregistrer* ; en Expert, le groupe Ψ *Nouveau champ*, *Annuler Ψ*, *Trace Ψ* ; la liste **Niveau** à droite ; nom complet et raccourci en bulle d'aide. Le titre de la fenêtre indique le niveau (« ClientHopital — AXΨL · Expert ») | `asButtonPresenter` |
 
 **3. Des raccourcis clavier.** Chaque commande principale a un raccourci (`defaultShortcutKey`) ; Spec l'affiche dans les menus et l'installe dans la fenêtre (`actions:`). *Pourquoi ce champ ?* (Ctrl+Maj+P) agit sur le champ qui a le focus. Les raccourcis évitent ceux de Pharo (Ctrl+O ouvre des outils, Ctrl+S et Ctrl+Z servent dans les champs de texte) ; sur Mac, Cmd remplace Ctrl.
 
 **4. De nouvelles modifications Ψ pour ces commandes** : `setRequired:ofDescription:` et `setOptions:ofDescription:` sur le moteur Ψ — tracées, annulables et rejouées depuis une sauvegarde, comme les autres.
 
-Les commandes Ψ ne sont exécutables qu'au niveau le plus privilégié ; menus, clics droits, boutons et raccourcis suivent le niveau, le contexte et les modifications Ψ. Ajouter une commande à tous les champs = ajouter une sous-classe d'`AXPLFieldCommand`.
+Les commandes Ψ (`isPsi`) ne sont **montrées** qu'au niveau le plus privilégié : en Simple et en Base, elles sont cachées — pas seulement grisées — dans les menus, la barre d'outils et le clic droit, comme les champs que le niveau masque. Un bouton n'est grisé que si sa commande est momentanément impossible (rien à annuler, aucun niveau choisi). Menus, clics droits et boutons suivent le niveau et les modifications Ψ. Ajouter une commande à tous les champs = ajouter une sous-classe d'`AXPLFieldCommand`.
 
 ## Niveaux configurables
 

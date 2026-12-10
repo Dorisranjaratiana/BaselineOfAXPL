@@ -42,3 +42,8 @@ AXPLPsiCreateFieldCommand >> initialize [
 AXPLPsiCreateFieldCommand class >> defaultToolbarLabel [
 	^ 'Nouveau champ'
 ]
+
+{ #category : 'testing' }
+AXPLPsiCreateFieldCommand class >> isPsi [
+	^ true
+]

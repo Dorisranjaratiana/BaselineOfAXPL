@@ -41,7 +41,7 @@ AXPLFormAppTest >> testRenduParNiveau [
             assert: app displayedRowCount
             equals: visible size + (hidden isEmpty ifTrue: [ 0 ] ifFalse: [ 1 ]).
         self
-            assert: (app toolBarButtonNamed: 'Créer un champ…') isEnabled
+            assert: (app toolBarButtonNamed: 'Créer un champ…') notNil
             equals: lvl = AXPLFormBuilder mostPrivilegedLevel ].
 ]
 
@@ -89,10 +89,10 @@ AXPLFormAppTest >> testExplicationDesChampsMasquesDonneLeNiveauRequis [
 AXPLFormAppTest >> testHauteurSouhaiteeSuitLeNombreDeChamps [
     self assert: (app desiredHeightFor: 5 hiddenButtonShown: true)
         < (app desiredHeightFor: 11 hiddenButtonShown: true).
-    "343 mesurés sur une vraie fenêtre depuis que les boutons sont en haut
-    (plus de barre sous le formulaire), + la barre de menus et la barre
+    "283 mesurés sur une vraie fenêtre depuis que les boutons et le niveau
+    sont dans la barre d'outils, + la barre de menus et la barre
     d'outils."
-    self assert: (app desiredHeightFor: 5 hiddenButtonShown: true) equals: 343 + AXPLFormApp menuBarHeight.
+    self assert: (app desiredHeightFor: 5 hiddenButtonShown: true) equals: 283 + AXPLFormApp menuBarHeight.
     self assert: (app desiredHeightFor: 0 hiddenButtonShown: false) equals: 300.
 ]
 
@@ -214,7 +214,7 @@ AXPLFormAppTest >> testSaisieRefuseeBloqueLEnregistrement [
     self assert: (app statusLabel label includesSubstring: '⚠').
     ageInput number: 30.
     self assert: app pendingErrors isEmpty.
-    self assert: app statusLabel label equals: app formTitle.
+    self assert: app statusLabel label isEmpty.
 ]
 
 { #category : 'tests' }
@@ -281,7 +281,8 @@ AXPLFormAppTest >> testEnregistrerPuisOuvrirUnDossier [
     self
         assert: app displayedRowCount
         equals: (app framework visibleFieldsAt: #simple) size + 1.
-    self assert: (app statusLabel label includesSubstring: 'patient1').
+    self assert: (app windowTitle includesSubstring: 'patient1').
+    self assert: (app windowTitle includesSubstring: 'Simple').
 ]
 
 { #category : 'tests - dossiers' }
@@ -399,38 +400,3 @@ AXPLFormAppTest >> testLInfobulleEstSurLeWidgetMorphicDuLabel [
 		ensure: [ window close ]
 ]
 
-{ #category : 'tests - contextes' }
-AXPLFormAppTest >> testCaseObligatoiresSeulement [
-	"Objectif 2 dans la fenêtre : la case combine le niveau et le contexte
-	« obligatoires seulement »."
-	| tous obligatoires |
-	app levelDropList selectItem: #expert.
-	tous := app formPresenter layout presenters size // 2.
-	app requiredOnlyCheckBox state: true.
-	obligatoires := (AXPLFramework for: client) visibleFieldsIn: app currentContext.
-	self assert: (obligatoires allSatisfy: [ :d | d isRequired ]).
-	self assert: app formPresenter layout presenters size // 2 equals: obligatoires size.
-	self assert: obligatoires size < tous.
-	self assert: (app currentContext isKindOf: AXPLCompositeContext).
-	app requiredOnlyCheckBox state: false.
-	self assert: app formPresenter layout presenters size // 2 equals: tous.
-]
-
-{ #category : 'tests - contextes' }
-AXPLFormAppTest >> testLExplicationDesChampsMasquesDonneLaRaisonDuContexte [
-	| hidden text |
-	app levelDropList selectItem: #expert.
-	app requiredOnlyCheckBox state: true.
-	hidden := (AXPLFramework for: client) hiddenFieldsIn: app currentContext.
-	text := app hiddenFieldsExplanationText: hidden.
-	self assert: (text includesSubstring: 'Niveau Expert + Champs obligatoires seulement').
-	self assert: (text includesSubstring: 'Sexe — champ facultatif').
-]
-
-{ #category : 'tests - contextes' }
-AXPLFormAppTest >> testAnnulerDecocheObligatoiresSeulement [
-	app levelDropList selectItem: #base.
-	app requiredOnlyCheckBox state: true.
-	app resetInterface.
-	self deny: app requiredOnlyCheckBox state.
-]

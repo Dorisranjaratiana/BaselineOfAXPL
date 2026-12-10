@@ -60,3 +60,10 @@ AXPLFieldCommand >> field [
 AXPLFieldCommand >> setField: aDescription [
 	field := aDescription
 ]
+
+{ #category : 'testing' }
+AXPLFieldCommand class >> isPsi [
+	"Les commandes d'un champ modifient sa description par Ψ, sauf
+	« Pourquoi ce champ ? » (AXPLExplainFieldCommand)."
+	^ true
+]

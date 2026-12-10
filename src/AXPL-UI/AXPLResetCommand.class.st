@@ -21,7 +21,8 @@ AXPLResetCommand >> canBeExecuted [
 
 { #category : 'executing' }
 AXPLResetCommand >> execute [
-	self app resetInterface
+	"Action destructive : seulement dans le menu Dossier, avec confirmation."
+	self app runReset
 ]
 
 { #category : 'initialization' }

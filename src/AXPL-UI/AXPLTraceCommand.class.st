@@ -37,3 +37,8 @@ AXPLTraceCommand >> initialize [
 		name: 'Trace Ψ';
 		description: 'Ψ : historique horodaté des intercessions.'
 ]
+
+{ #category : 'testing' }
+AXPLTraceCommand class >> isPsi [
+	^ true
+]

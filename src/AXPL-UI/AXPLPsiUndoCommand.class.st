@@ -43,3 +43,8 @@ AXPLPsiUndoCommand >> initialize [
 AXPLPsiUndoCommand class >> defaultToolbarLabel [
 	^ 'Annuler Ψ'
 ]
+
+{ #category : 'testing' }
+AXPLPsiUndoCommand class >> isPsi [
+	^ true
+]

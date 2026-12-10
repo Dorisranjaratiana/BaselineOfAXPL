@@ -79,3 +79,11 @@ AXPLCommand class >> defaultToolbarLabel [
 	nom de la commande)."
 	^ nil
 ]
+
+{ #category : 'testing' }
+AXPLCommand class >> isPsi [
+	"Une commande Ψ (réflexivité) n'est montrée qu'au niveau le plus
+	privilégié : ailleurs elle est cachée — pas seulement grisée — dans
+	les menus, la barre d'outils et le clic droit."
+	^ false
+]

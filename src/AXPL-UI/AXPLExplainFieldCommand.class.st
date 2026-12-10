@@ -75,3 +75,8 @@ AXPLExplainFieldCommand >> initialize [
 		name: 'Pourquoi ce champ ?';
 		description: '② Ce que le méta-modèle dit de ce champ, et son explication.'
 ]
+
+{ #category : 'testing' }
+AXPLExplainFieldCommand class >> isPsi [
+	^ false
+]

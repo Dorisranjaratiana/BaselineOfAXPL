@@ -67,8 +67,6 @@ AXPLCommandsTest >> testLeMenuChampsSuitLesChampsAffiches [
 		self
 			assert: (self namesIn: self menu / 'Champs')
 			equals: (((AXPLFramework for: client) visibleFieldsAt: lvl) collect: [ :d | d label ]) asArray ].
-	app requiredOnlyCheckBox state: true.
-	self assert: (self namesIn: self menu / 'Champs') equals: #( 'Nom' 'Prénom' 'Âge' ).
 	self
 		assert: (self namesIn: self menu / 'Champs' / 'Nom')
 		equals: #( 'Pourquoi ce champ ?' 'Renommer… (Ψ)' 'Changer le niveau… (Ψ)'
@@ -77,13 +75,18 @@ AXPLCommandsTest >> testLeMenuChampsSuitLesChampsAffiches [
 
 { #category : 'tests' }
 AXPLCommandsTest >> testLesCommandesPsiSeulementAuNiveauLePlusPrivilegie [
-	app levelDropList selectItem: #simple.
-	self deny: (self menu / 'Champs' / 'Nom' / 'Supprimer (Ψ)') canBeExecuted.
-	self deny: (self menu / 'Ψ' / 'Créer un champ…') canBeExecuted.
-	self assert: (self menu / 'Champs' / 'Nom' / 'Pourquoi ce champ ?') canBeExecuted.
+	"Hors du niveau le plus privilégié, les commandes Ψ sont cachées (pas
+	seulement grisées) : plus de menu Ψ, et seul « Pourquoi ce champ ? »
+	reste dans le menu de chaque champ."
+	#( #simple #base ) do: [ :lvl |
+		app levelDropList selectItem: lvl.
+		self assert: (self namesIn: self menu) equals: #( 'Dossier' 'Champs' ).
+		self assert: (self namesIn: self menu / 'Champs' / 'Nom') equals: #( 'Pourquoi ce champ ?' ).
+		self assert: (self menu / 'Champs' / 'Nom' / 'Pourquoi ce champ ?') canBeExecuted ].
 	app levelDropList selectItem: #expert.
+	self assert: (self namesIn: self menu) equals: #( 'Dossier' 'Champs' 'Ψ' ).
 	self assert: (self menu / 'Champs' / 'Nom' / 'Supprimer (Ψ)') canBeExecuted.
-	self assert: (self menu / 'Ψ' / 'Créer un champ…') canBeExecuted.
+	self assert: (self menu / 'Ψ' / 'Créer un champ…') canBeExecuted
 ]
 
 { #category : 'tests' }
@@ -110,10 +113,13 @@ AXPLCommandsTest >> testPourquoiCeChamp [
 
 { #category : 'tests' }
 AXPLCommandsTest >> testReinitialiserParLaCommande [
+	"Réinitialiser demande confirmation : sans accord, rien ne change."
 	app levelDropList selectItem: #base.
-	(self menu / 'Dossier' / 'Réinitialiser') execute.
+	[ (self menu / 'Dossier' / 'Réinitialiser') execute ] valueSupplyingAnswer: false.
+	self assert: app levelDropList selectedItem equals: #base.
+	[ (self menu / 'Dossier' / 'Réinitialiser') execute ] valueSupplyingAnswer: true.
 	self assert: app levelDropList selectedItem isNil.
-	self assert: app formPresenter isNil.
+	self assert: app formPresenter isNil
 ]
 
 { #category : 'tests' }
@@ -213,51 +219,56 @@ AXPLCommandsTest >> testClicDroitSurChaqueChampAvecSesCommandes [
 { #category : 'tests - clic droit' }
 AXPLCommandsTest >> testClicDroitSuitLeNiveau [
 	app levelDropList selectItem: #simple.
-	self deny: ((app fieldActionsAt: 'Nom') / 'Supprimer (Ψ)') canBeExecuted.
+	self assert: (self namesIn: (app fieldActionsAt: 'Nom')) equals: #( 'Pourquoi ce champ ?' ).
 	self assert: ((app fieldActionsAt: 'Nom') / 'Pourquoi ce champ ?') canBeExecuted.
-	self assert: (app fieldActionsAt: 'Allergies') isNil
+	self assert: (app fieldActionsAt: 'Allergies') isNil.
+	app levelDropList selectItem: #expert.
+	self assert: ((app fieldActionsAt: 'Nom') / 'Supprimer (Ψ)') canBeExecuted
 ]
 
 { #category : 'tests - un seul chemin' }
 AXPLCommandsTest >> testLesBoutonsSontConstruitsDepuisLesCommandes [
 	"Point 2 : les boutons passent par les commandes (asButtonPresenter) ;
-	il n'y a plus de chemin codé à la main."
+	il n'y a plus de chemin codé à la main. Les boutons Ψ sont cachés hors
+	du niveau le plus privilégié."
 	app levelDropList selectItem: #simple.
-	self deny: (app toolBarButtonNamed: 'Trace Ψ') isEnabled.
-	self deny: (app toolBarButtonNamed: 'Créer un champ…') isEnabled.
+	self assert: (app toolBarButtonNamed: 'Trace Ψ') isNil.
+	self assert: (app toolBarButtonNamed: 'Créer un champ…') isNil.
 	self assert: (app toolBarButtonNamed: 'Enregistrer') isEnabled.
 	app levelDropList selectItem: #expert.
 	self assert: (app toolBarButtonNamed: 'Trace Ψ') isEnabled.
 	self assert: (app toolBarButtonNamed: 'Créer un champ…') isEnabled.
+	"Rien à annuler : grisé (momentanément impossible), pas caché."
+	self deny: (app toolBarButtonNamed: 'Annuler la dernière modification Ψ') isEnabled.
 	self deny: (AXPLFormApp includesSelector: #runPsiMenu).
 	self deny: (AXPLFormApp includesSelector: #runPsiSelectFieldThenDo:)
 ]
 
 { #category : 'tests - un seul chemin' }
-AXPLCommandsTest >> testLaBarreDOutilsStandardDeSpec [
-	"Tous les boutons sont dans la barre d'outils standard de Spec, sous
-	les menus : icône et nom, remplie depuis les commandes ; la bulle
-	d'aide donne le nom complet et le raccourci. Plus de barre de boutons
-	sous le formulaire."
+AXPLCommandsTest >> testLaBarreDOutilsSuitLeNiveau [
+	"La barre ne reprend que les commandes fréquentes, icône et texte :
+	Ouvrir, Enregistrer ; en Expert s'ajoute le groupe Ψ. Réinitialiser
+	n'est que dans le menu Dossier. Le niveau se choisit à droite de la
+	barre, et le titre de la fenêtre l'indique."
+	#( #simple #base ) do: [ :lvl |
+		app levelDropList selectItem: lvl.
+		self
+			assert: (app toolBarButtons collect: [ :each | each label ])
+			equals: #( 'Ouvrir' 'Enregistrer' ).
+		self assert: (app windowTitle endsWith: '· ' , lvl asString capitalized) ].
 	app levelDropList selectItem: #expert.
-	self assert: (app toolBar isKindOf: SpToolbarPresenter).
-	self assert: app toolBar isDisplayModeBoth.
 	self
-		assert: (app toolBar leftItems collect: [ :each | each label ]) asArray
-		equals: #( 'Ouvrir' 'Enregistrer' 'Réinitialiser' ).
+		assert: (app toolBarButtons collect: [ :each | each label ])
+		equals: #( 'Ouvrir' 'Enregistrer' 'Nouveau champ' 'Annuler Ψ' 'Trace Ψ' ).
 	self
-		assert: (app toolBarButtons collect: [ :each | each label ]) asArray
-		equals: #( 'Ouvrir' 'Enregistrer' 'Réinitialiser' 'Nouveau champ' 'Annuler Ψ' 'Trace Ψ' ).
-	self assert: (app toolBar rightItems collect: [ :each | each label ]) asArray
-		equals: #( 'Trace Ψ' 'Annuler Ψ' 'Nouveau champ' ).
-	self
-		assert: (app toolBarButtons collect: [ :each | each help ]) asArray
-		equals: #( 'Ouvrir… (Shift+Ctrl+O)' 'Enregistrer (Shift+Ctrl+S)' 'Réinitialiser'
+		assert: (app toolBarButtons collect: [ :each | each help ])
+		equals: #( 'Ouvrir… (Shift+Ctrl+O)' 'Enregistrer (Shift+Ctrl+S)'
 			'Créer un champ… (Shift+Ctrl+N)' 'Annuler la dernière modification Ψ (Shift+Ctrl+U)'
 			'Trace Ψ (Shift+Ctrl+T)' ).
 	app toolBarButtons do: [ :each | self assert: each icon notNil ].
-	self assert: (app bodyContainer layout presenters allSatisfy: [ :each | (each isKindOf: SpButtonPresenter) not ]).
-	self deny: (AXPLFormApp includesSelector: #openPsiMenu)
+	self assert: (app levelDropList display value: #expert) equals: 'Niveau : Expert'.
+	self assert: (self namesIn: self menu / 'Dossier') equals: #( 'Ouvrir…' 'Enregistrer' 'Réinitialiser' ).
+	self assert: (app bodyContainer layout presenters allSatisfy: [ :each | (each isKindOf: SpButtonPresenter) not ])
 ]
 
 { #category : 'tests - raccourcis' }
