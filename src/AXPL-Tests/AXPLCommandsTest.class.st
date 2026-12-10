@@ -335,3 +335,36 @@ AXPLCommandsTest >> testLesRaccourcisSontInstallesDansLaFenetre [
 		ensure: [ window close ]
 ]
 
+
+{ #category : 'tests' }
+AXPLCommandsTest >> testLeMenuChampsSansNiveauAUneEntreeGrisee [
+	"Sans niveau, Champs n'a qu'une entrée, grisée, qui dit de choisir un
+	niveau ; elle disparaît dès qu'un niveau est choisi."
+	| champs |
+	champs := self menu / 'Champs'.
+	self assert: champs entries size equals: 1.
+	self assert: (champs entries first name includesSubstring: 'choisissez d''abord un niveau').
+	self deny: champs entries first canBeExecuted.
+	app levelDropList selectItem: #simple.
+	champs := self menu / 'Champs'.
+	self assert: (champs entries allSatisfy: [ :each | each respondsTo: #entries ]).
+	self assert: (self namesIn: champs) equals: (app displayedFields collect: [ :each | each label ]) asArray.
+]
+
+{ #category : 'tests' }
+AXPLCommandsTest >> testCliquerSurChampsSansNiveauNePlantePas [
+	"Régression : dans une vraie fenêtre, ouvrir le menu Champs avant
+	d'avoir choisi un niveau levait SubscriptOutOfBounds (menu vide)."
+	| window champs |
+	window := app open.
+	[ champs := window adapter widget allMorphs
+		detect: [ :m | (m isKindOf: MenuItemMorph) and: [ m contents asString = 'Champs' ] ].
+	self assert: champs subMenu submorphs size equals: 1.
+	self deny: champs subMenu submorphs first isEnabled.
+	self shouldnt: [
+		champs select: (MouseButtonEvent new
+			setType: #mouseDown position: champs center which: 4 buttons: 4
+			hand: self currentWorld activeHand stamp: 0).
+		self currentWorld doOneCycle ] raise: Error ]
+		ensure: [ champs ifNotNil: [ champs subMenu delete ]. window close ]
+]

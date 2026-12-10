@@ -992,6 +992,9 @@ AXPLFormApp class >> buildFieldsGroupWith: anAXPLFormApp [
 	group description: 'Commandes générées depuis les descriptions des champs affichés.'.
 	anAXPLFormApp displayedFields do: [ :description |
 		group register: (self buildFieldGroupFor: description with: anAXPLFormApp) ].
+	"Sans niveau, aucun champ : une entrée grisée l'explique. Un menu
+	vide ferait planter Pharo à l'ouverture (SubscriptOutOfBounds)."
+	group entries ifEmpty: [ group register: AXPLNoFieldCommand forSpec ].
 	^ group
 ]
 
