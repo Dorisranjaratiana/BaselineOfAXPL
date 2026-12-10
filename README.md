@@ -13,7 +13,7 @@ Cette version ne contient **pas de partie web**.
 | **Objectif 2** — « créer une petite hiérarchie de contexte ; par exemple un contexte peut enlever les descriptions qui sont optionnelles » | `AXPLContext`, `AXPLLevelContext`, `AXPLRequiredOnlyContext`, `AXPLCompositeContext` ; la fenêtre affiche le contexte du niveau choisi | [Contextes](#contextes-objectif-2) |
 | **Objectif 3** — « créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) » | `AXPLCommand`, `AXPLFieldCommand` (Commander2) générées depuis chaque description ; barre de menus et clic droit sur chaque champ construits par Spec avec ces commandes, les commandes Ψ cachées hors du niveau Expert ; raccourcis clavier | [Commandes et menus](#commandes-et-menus-objectif-3) |
 
-Tout est vérifié par **174 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
+Tout est vérifié par **176 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
 
 ## Essayer
 
@@ -185,7 +185,7 @@ AXPLFieldCommand commandsFor: (framework psiEngine readDescription: 'Sexe').
 
 | Où | Construit par Spec avec |
 |---|---|
-| Barre de menus *Fichier / Champs / Aide*, plus *Ψ* en Expert, et la liste **Niveau** à droite sur la même ligne. *Fichier* est en sections séparées (Ouvrir, Enregistrer, Enregistrer sous / Réinitialiser, avec confirmation / Fermer) ; *Champs* a un sous-menu par champ affiché. *Enregistrer* garde le nom du dossier ouvert, *Enregistrer sous…* en demande un. Le titre de la fenêtre indique le niveau (« ClientHopital — AXΨL · Expert ») | `asMenuBarPresenter` |
+| Barre de menus *Fichier / Champs / Aide*, plus *Ψ* en Expert, et la liste **Niveau** à droite sur la même ligne. *Fichier* est en sections séparées (Ouvrir, Enregistrer, Enregistrer sous / Réinitialiser, avec confirmation / Fermer) ; *Champs* a un sous-menu par champ affiché ; sans niveau choisi, il n'a qu'une entrée grisée (« Aucun champ — choisissez d'abord un niveau »). *Enregistrer* garde le nom du dossier ouvert, *Enregistrer sous…* en demande un. Le titre de la fenêtre indique le niveau (« ClientHopital — AXΨL · Expert ») | `asMenuBarPresenter` |
 | **Clic droit** sur le nom d'un champ ou dans sa zone de saisie : les commandes de ce champ | `actions:` |
 
 **3. Des raccourcis clavier.** Chaque commande principale a un raccourci (`defaultShortcutKey`) ; Spec l'affiche dans les menus et l'installe dans la fenêtre (`actions:`). *Pourquoi ce champ ?* (Ctrl+Maj+P) agit sur le champ qui a le focus. Les raccourcis évitent ceux de Pharo (Ctrl+O ouvre des outils, Ctrl+S et Ctrl+Z servent dans les champs de texte) ; sur Mac, Cmd remplace Ctrl.
