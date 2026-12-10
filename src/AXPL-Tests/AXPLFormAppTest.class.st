@@ -41,7 +41,7 @@ AXPLFormAppTest >> testRenduParNiveau [
             assert: app displayedRowCount
             equals: visible size + (hidden isEmpty ifTrue: [ 0 ] ifFalse: [ 1 ]).
         self
-            assert: app psiButton isEnabled
+            assert: (app toolBarButtonNamed: 'Créer un champ…') isEnabled
             equals: lvl = AXPLFormBuilder mostPrivilegedLevel ].
 ]
 
@@ -89,15 +89,16 @@ AXPLFormAppTest >> testExplicationDesChampsMasquesDonneLeNiveauRequis [
 AXPLFormAppTest >> testHauteurSouhaiteeSuitLeNombreDeChamps [
     self assert: (app desiredHeightFor: 5 hiddenButtonShown: true)
         < (app desiredHeightFor: 11 hiddenButtonShown: true).
-    "353 mesurés sur une vraie fenêtre, + 35 pour la barre de menus (objectif 3)."
-    self assert: (app desiredHeightFor: 5 hiddenButtonShown: true) equals: 353 + AXPLFormApp menuBarHeight.
+    "343 mesurés sur une vraie fenêtre depuis que les boutons sont en haut
+    (plus de barre sous le formulaire), + 35 pour la barre de menus."
+    self assert: (app desiredHeightFor: 5 hiddenButtonShown: true) equals: 343 + AXPLFormApp menuBarHeight.
     self assert: (app desiredHeightFor: 0 hiddenButtonShown: false) equals: 300.
 ]
 
 { #category : 'tests' }
 AXPLFormAppTest >> testFenetreJamaisPlusHauteQueLEcran [
-    "Régression : en Expert, la barre Annuler / Ψ / Trace / Enregistrer
-    passait sous le bord de l'écran."
+    "Régression : en Expert, le bas de la fenêtre passait sous le bord de
+    l'écran."
     app currentWorld ifNotNil: [ :world |
         self assert: app maxWindowHeight < world height ].
 ]
@@ -131,10 +132,13 @@ AXPLFormAppTest >> testLaFenetreOuverteSAdapteAuNiveau [
 
 { #category : 'tests' }
 AXPLFormAppTest >> testEtatInitialNeutre [
-    "À l'ouverture : aucun niveau choisi, aucun formulaire, aucun bouton."
+    "À l'ouverture : aucun niveau choisi, aucun formulaire ; en haut,
+    seule l'icône Ouvrir est active."
     self assert: app levelDropList selectedItem isNil.
     self assert: app formContainer layout presenters isEmpty.
-    self deny: (app bodyContainer layout presenters includes: app actionBar).
+    self assert: app bodyContainer layout presenters isEmpty.
+    self assert: (app toolBarButtonNamed: 'Ouvrir…') isEnabled.
+    self deny: (app toolBarButtonNamed: 'Enregistrer') isEnabled.
 ]
 
 { #category : 'tests' }
@@ -144,7 +148,7 @@ AXPLFormAppTest >> testChoisirUnNiveauAfficheDirectementLeFormulaire [
     self
         assert: app displayedRowCount
         equals: ((AXPLFramework for: client) visibleFieldsAt: #base) size + 1.
-    self assert: (app bodyContainer layout presenters includes: app actionBar).
+    self assert: (app toolBarButtonNamed: 'Enregistrer') isEnabled.
 ]
 
 { #category : 'tests' }
@@ -155,7 +159,7 @@ AXPLFormAppTest >> testAnnulerDepuisExpertRevientALEcranNeutre [
     app resetInterface.
     self assert: app levelDropList selectedItem isNil.
     self assert: app formContainer layout presenters isEmpty.
-    self deny: (app bodyContainer layout presenters includes: app actionBar).
+    self assert: app bodyContainer layout presenters isEmpty.
 ]
 
 { #category : 'tests' }

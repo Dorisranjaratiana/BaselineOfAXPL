@@ -223,41 +223,32 @@ AXPLCommandsTest >> testLesBoutonsSontConstruitsDepuisLesCommandes [
 	"Point 2 : les boutons passent par les commandes (asButtonPresenter) ;
 	il n'y a plus de chemin codé à la main."
 	app levelDropList selectItem: #simple.
-	self assert: app traceButton label equals: 'Trace Ψ'.
-	self deny: app traceButton isEnabled.
-	self deny: app psiButton isEnabled.
+	self deny: (app toolBarButtonNamed: 'Trace Ψ') isEnabled.
+	self deny: (app toolBarButtonNamed: 'Créer un champ…') isEnabled.
+	self assert: (app toolBarButtonNamed: 'Enregistrer') isEnabled.
 	app levelDropList selectItem: #expert.
-	self assert: app traceButton isEnabled.
-	self assert: app psiButton isEnabled.
+	self assert: (app toolBarButtonNamed: 'Trace Ψ') isEnabled.
+	self assert: (app toolBarButtonNamed: 'Créer un champ…') isEnabled.
 	self deny: (AXPLFormApp includesSelector: #runPsiMenu).
 	self deny: (AXPLFormApp includesSelector: #runPsiSelectFieldThenDo:)
 ]
 
 { #category : 'tests - un seul chemin' }
-AXPLCommandsTest >> testLeBoutonPsiOuvreUnMenuConstruitAvecLesCommandes [
-	| group |
+AXPLCommandsTest >> testTousLesBoutonsSontDesIconesEnHaut [
+	"Tous les boutons sont en haut, à côté des menus, en icônes seules
+	construites depuis les commandes ; la bulle d'aide donne le nom et le
+	raccourci. Plus de barre de boutons sous le formulaire."
 	app levelDropList selectItem: #expert.
-	group := app psiMenuGroup.
 	self
-		assert: (self namesIn: group)
-		equals: #( 'Créer un champ…' 'Annuler la dernière modification Ψ' 'Trace Ψ' 'Champs' ).
-	self
-		assert: (self namesIn: group / 'Champs')
-		equals: ((app framework visibleFieldsIn: app currentContext) collect: [ :d | d label ]) asArray.
-	self assert: (group / 'Créer un champ…') context identicalTo: app.
-	self assert: (group asMenuPresenter isKindOf: SpMenuPresenter).
-	"Les commandes Ψ s'affichent directement, sans ligne intermédiaire."
-	self assert: (group displayStrategy isKindOf: CmUIDisplayAsGroup)
-]
-
-{ #category : 'tests - un seul chemin' }
-AXPLCommandsTest >> testLeMenuPsiSOuvreAuDessusDuBouton [
-	| button |
-	button := Morph new bounds: (100 @ 500 extent: 200 @ 30).
-	self
-		assert: (app psiMenuPositionAbove: button forHeight: 120) + (2 @ 7) + (0 @ 120)
-		equals: 100 @ 498.
-	self assert: ((app psiMenuPositionAbove: button forHeight: 120) y + 7 + 120) <= button top
+		assert: (app toolBarButtons collect: [ :each | each help ]) asArray
+		equals: #( 'Ouvrir… (Shift+Ctrl+O)' 'Enregistrer (Shift+Ctrl+S)' 'Réinitialiser'
+			'Créer un champ… (Shift+Ctrl+N)' 'Annuler la dernière modification Ψ (Shift+Ctrl+U)'
+			'Trace Ψ (Shift+Ctrl+T)' ).
+	app toolBarButtons do: [ :each |
+		self assert: each label isEmptyOrNil.
+		self assert: each icon notNil ].
+	self assert: (app bodyContainer layout presenters allSatisfy: [ :each | (each isKindOf: SpButtonPresenter) not ]).
+	self deny: (AXPLFormApp includesSelector: #openPsiMenu)
 ]
 
 { #category : 'tests - raccourcis' }

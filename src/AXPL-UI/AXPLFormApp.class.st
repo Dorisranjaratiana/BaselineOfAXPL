@@ -5,15 +5,15 @@ Slots principaux :
     unique de vérité) et l'unique moteur Ψ, créés une seule fois dans targetObject:
   - levelDropList : sélection du niveau utilisateur (⑨)
   - les actions passent toutes par des commandes Commander2 (AXPLCommand,
-    objectif 3) : la barre de menus, le menu du clic droit sur chaque champ,
-    les boutons et le menu du bouton Ψ sont construits par Spec avec ces
+    objectif 3) : la barre de menus, la barre d'icônes à côté d'elle et le
+    menu du clic droit sur chaque champ sont construits par Spec avec ces
     commandes, et leurs raccourcis clavier installés par Spec (actions:)
-  - psiButton : actif seulement au niveau le plus privilégié — ouvre le
-    menu Ψ construit par Spec (créer, annuler, trace, et les commandes de
-    chaque champ)
-  - traceButton, openButton, Enregistrer, Réinitialiser : boutons construits
-    par Spec depuis leur commande (asButtonPresenter) ; 💾 dossiers STON
-    rangés dans dossiersDirectory (par défaut <image>/axpl-dossiers)
+  - toolBar : tous les boutons, en haut à côté des menus, en icônes seules
+    (Ouvrir, Enregistrer, Réinitialiser | Créer un champ, Annuler Ψ,
+    Trace Ψ), chacun construit depuis sa commande (asButtonPresenter) ;
+    les icônes Ψ ne sont actives qu'au niveau le plus privilégié ;
+    💾 dossiers STON rangés dans dossiersDirectory (par défaut
+    <image>/axpl-dossiers)
 updateInterface : méthode centrale qui orchestre ①②⑦⑧⑨⑩. Le formulaire
 lui-même est dessiné par Spec-Form (AXPLSpecFormPresenter, package
 AXPL-SpecForm), sous la liste des niveaux ; AXΨL lui donne les champs
@@ -29,12 +29,9 @@ Class {
 		'bodyContainer',
 		'statusLabel',
 		'targetObject',
-		'actionBar',
-		'psiButton',
+		'toolBar',
 		'framework',
-		'traceButton',
 		'pendingErrors',
-		'openButton',
 		'dossiersDirectory',
 		'currentDossierName',
 		'formPresenter',
@@ -76,15 +73,9 @@ AXPLFormApp class >> neutralMessage [
 ]
 
 { #category : 'accessing' }
-AXPLFormApp >> actionBar [
-
-	^ actionBar
-]
-
-{ #category : 'accessing' }
-AXPLFormApp >> actionBar: anObject [
-
-	actionBar := anObject
+AXPLFormApp >> toolBar [
+	"La barre d'icônes, en haut à côté des menus."
+	^ toolBar
 ]
 
 { #category : 'layout' }
@@ -92,14 +83,17 @@ AXPLFormApp >> defaultLayout [
     ^ SpBoxLayout newTopToBottom
         spacing: 10;
         borderWidth: 15;
-        add: menuContainer height: 25;
+        add: (SpBoxLayout newLeftToRight
+            spacing: 12;
+            add: menuContainer width: 200;
+            add: toolBar expand: false;
+            yourself) height: 25;
         add: statusLabel expand: false;
         add: (SpBoxLayout newHorizontal
             spacing: 8;
             add: (self newLabel label: 'Niveau:') expand: false;
             add: levelDropList expand: true;
             add: requiredOnlyCheckBox expand: false;
-            add: openButton expand: false;
             yourself) expand: false;
         add: bodyContainer expand: true;
         yourself
@@ -108,10 +102,7 @@ AXPLFormApp >> defaultLayout [
 { #category : 'layout' }
 AXPLFormApp >> formBodyLayoutScrollable: needsScroll [
     "Zone sous la liste des niveaux quand un niveau est choisi : le
-    formulaire puis la barre d'actions. Elle est remplacée d'un bloc
-    (bodyContainer layout:) plutôt que de masquer/afficher la barre : une
-    barre construite masquée gardait une hauteur nulle une fois
-    réaffichée — les boutons n'étaient plus qu'une fine ligne.
+    formulaire seul (les boutons sont en haut, dans la barre d'icônes).
     Le formulaire n'est défilant que s'il ne tient pas à l'écran : la
     zone défilante de Morphic affichait sinon une barre verticale dès que
     son contenu dépassait de quelques pixels, même quand tout tenait."
@@ -121,7 +112,6 @@ AXPLFormApp >> formBodyLayoutScrollable: needsScroll [
             ifTrue: [ SpScrollableLayout with: formContainer ]
             ifFalse: [ formContainer ])
             expand: true;
-        add: actionBar expand: false;
         yourself
 ]
 
@@ -172,9 +162,8 @@ AXPLFormApp >> initializePresenters [
         help: 'Contexte : ne montrer que les champs obligatoires';
         whenChangedDo: [ self updateInterface ];
         yourself.
-    openButton := self buttonFor: self menuCommands / 'Dossier' / 'Ouvrir…'.
-    actionBar := self newPresenter.
-    self refreshActionBar.
+    toolBar := self newPresenter.
+    self refreshToolBar.
     self refreshMenuBar.
 ]
 
@@ -265,18 +254,6 @@ AXPLFormApp >> metaContainer [
 ]
 
 { #category : 'accessing' }
-AXPLFormApp >> psiButton [
-
-	^ psiButton
-]
-
-{ #category : 'accessing' }
-AXPLFormApp >> psiButton: anObject [
-
-	psiButton := anObject
-]
-
-{ #category : 'accessing' }
 AXPLFormApp >> psiEngine [
 	^ framework psiEngine
 ]
@@ -304,6 +281,7 @@ AXPLFormApp >> showNeutralState [
     formContainer layout: SpBoxLayout newVertical.
     bodyContainer layout: SpBoxLayout newVertical.
     statusLabel label: self class neutralMessage.
+    self refreshToolBar.
     self refreshMenuBar.
 ]
 
@@ -671,34 +649,22 @@ AXPLFormApp >> resizeWindowFor: visibleFieldCount hiddenButtonShown: hasHiddenBu
 { #category : 'layout' }
 AXPLFormApp >> desiredHeightFor: visibleFieldCount hiddenButtonShown: hasHiddenButton [
     "33 = hauteur d'une ligne de champ (≈25) + espacement du visiteur (8) ;
-    155 = barre de titre, statut, niveau, barre d'actions,
-    espacements et bordures — mesurés sur une vraie fenêtre. L'ancienne
+    145 = barre de titre, statut, niveau, espacements et bordures (les
+    boutons sont en haut, à côté des menus) — mesurés sur une vraie fenêtre. L'ancienne
     estimation (41 et 270) laissait un grand vide sous les champs."
     | rowCount |
     rowCount := visibleFieldCount + (hasHiddenButton ifTrue: [ 1 ] ifFalse: [ 0 ]).
-    ^ (rowCount * 33) + 155 + self class menuBarHeight max: 300
+    ^ (rowCount * 33) + 145 + self class menuBarHeight max: 300
 ]
 
 { #category : 'layout' }
 AXPLFormApp >> maxWindowHeight [
-    "Jamais plus haut que l'écran Pharo : sinon la barre Annuler / Ψ /
-    Trace / Enregistrer passe sous le bord de l'écran. Au-delà, la zone
+    "Jamais plus haut que l'écran Pharo : sinon le bas du formulaire
+    passe sous le bord de l'écran. Au-delà, la zone
     du formulaire défile (cf. defaultLayout)."
     ^ self currentWorld
         ifNil: [ 950 ]
         ifNotNil: [ :world | world height - 40 ]
-]
-
-{ #category : 'accessing' }
-AXPLFormApp >> traceButton [
-
-	^ traceButton
-]
-
-{ #category : 'accessing' }
-AXPLFormApp >> traceButton: anObject [
-
-	traceButton := anObject
 ]
 
 { #category : 'updating' }
@@ -718,9 +684,9 @@ AXPLFormApp >> updateInterface [
     pendingErrors := Dictionary new.
     statusLabel label: self formTitle.
 
-    "Boutons construits depuis les commandes : Ψ et la trace ne sont
-    actifs qu'au niveau le plus privilégié (canBeExecuted)."
-    self refreshActionBar.
+    "Icônes construites depuis les commandes : Ψ et la trace ne sont
+    actives qu'au niveau le plus privilégié (canBeExecuted)."
+    self refreshToolBar.
 
     "⑦ Génération des widgets (L) par Spec-Form : la grille label / champ
     est dessinée par Spec-Form (pharo-spec/Spec-Form), alimentée par AXΨL."
@@ -1014,76 +980,65 @@ AXPLFormApp >> windowActionsGroup [
 ]
 
 { #category : 'commands' }
-AXPLFormApp >> psiMenuGroup [
-	"Le menu du bouton Ψ : les commandes Ψ directement, puis le sous-menu
-	Champs (un sous-menu par champ affiché avec ses commandes). Le groupe
-	racine est affiché « en groupe » : sinon Spec en fait une seule ligne
-	« Ψ — Réflexivité ▸ » qu'il faut ouvrir pour voir les commandes
-	(constaté sur une vraie fenêtre). Les commandes Ψ y sont posées une à
-	une : un groupe « en groupe » dans un autre n'est pas affiché par Spec."
-	| group |
-	group := (CmCommandGroup named: 'Ψ — Réflexivité') asSpecGroup.
-	group beDisplayedAsGroup.
-	(self class buildPsiGroupWith: self) entries do: [ :each | group register: each ].
-	group register: (self class buildFieldsGroupWith: self).
-	^ self withThisContext: group
-]
-
-{ #category : 'commands' }
-AXPLFormApp >> openPsiMenu [
-	"Le bouton Ψ ouvre un menu que Spec construit avec les commandes, juste
-	au-dessus du bouton et aligné sur lui : ouvert sous la souris, il
-	recouvrait les boutons voisins."
-	| menu buttonMorph |
-	self isPsiAvailable ifFalse: [ ^ self ].
-	menu := self psiMenuGroup asMenuPresenter.
-	menu owner: self.
-	buttonMorph := psiButton adapter ifNotNil: [ :adapter | adapter widget ].
-	buttonMorph ifNil: [ ^ menu openWithSpecAtPointer ].
-	menu buildWithSpecAsPopup.
-	menu adapter openAt: (self psiMenuPositionAbove: buttonMorph forHeight: menu adapter widget fullBounds height)
-]
-
-{ #category : 'commands' }
-AXPLFormApp >> psiMenuPositionAbove: aButtonMorph forHeight: aMenuHeight [
-	"Coin haut-gauche du menu Ψ pour que son bas touche le haut du bouton.
-	Le menu Morphic s'ouvre décalé de 2@7 par rapport au point donné
-	(SpMorphicBaseMenuAdapter >> openAt:), d'où la correction."
-	^ (aButtonMorph left - 2) @ (aButtonMorph top - aMenuHeight - 7 - 2)
-]
-
-{ #category : 'commands' }
-AXPLFormApp >> buttonFor: aSpCommand [
-	"Un bouton construit par Spec depuis une commande (asButtonPresenter) :
-	son nom, son aide, et actif seulement si la commande est exécutable."
+AXPLFormApp >> iconButtonFor: aSpCommand [
+	"Un bouton icône construit par Spec depuis une commande
+	(asButtonPresenter) : l'icône de la commande, son nom et son raccourci
+	en bulle d'aide, actif seulement si la commande est exécutable."
 	| button |
 	button := aSpCommand asButtonPresenter.
 	button owner: self.
+	button
+		label: '';
+		help: (self helpTextFor: aSpCommand).
 	^ button
 ]
 
 { #category : 'commands' }
-AXPLFormApp >> refreshActionBar [
-	"Les boutons du bas, reconstruits depuis les commandes à chaque
-	changement : leur état suit canBeExecuted (Ψ et la trace seulement
-	au niveau le plus privilégié, Enregistrer seulement avec un niveau)."
+AXPLFormApp >> helpTextFor: aSpCommand [
+	"« Enregistrer (Shift+Ctrl+S) » : le nom et le raccourci de la
+	commande, écrit comme dans les menus (KMShortcutPrinter)."
+	^ aSpCommand hasShortcutKey
+		ifTrue: [ aSpCommand name , ' (' , (KMShortcutPrinter toString: aSpCommand shortcutKey) , ')' ]
+		ifFalse: [ aSpCommand name ]
+]
+
+{ #category : 'commands' }
+AXPLFormApp >> toolBarCommands [
+	"Les commandes de la barre d'icônes, en deux groupes : Dossier puis Ψ."
 	| menu |
 	menu := self menuCommands.
-	traceButton := self buttonFor: menu / 'Ψ' / 'Trace Ψ'.
-	psiButton := self newButton
-		label: 'Ψ — Réflexivité';
-		icon: (self iconNamed: #edit);
-		help: 'Menu Ψ construit par Spec avec les commandes : créer un champ, annuler, trace, et les commandes de chaque champ.';
-		enabled: self isPsiAvailable;
-		action: [ self openPsiMenu ];
-		yourself.
-	actionBar layout: (SpBoxLayout newHorizontal
-		spacing: 8;
-		add: (self buttonFor: menu / 'Dossier' / 'Réinitialiser') expand: true;
-		add: psiButton expand: true;
-		add: traceButton expand: true;
-		add: (self buttonFor: menu / 'Dossier' / 'Enregistrer') expand: true;
-		yourself)
+	^ {
+		{ menu / 'Dossier' / 'Ouvrir…'. menu / 'Dossier' / 'Enregistrer'. menu / 'Dossier' / 'Réinitialiser' }.
+		{ menu / 'Ψ' / 'Créer un champ…'. menu / 'Ψ' / 'Annuler la dernière modification Ψ'. menu / 'Ψ' / 'Trace Ψ' } }
+]
+
+{ #category : 'commands' }
+AXPLFormApp >> toolBarButtons [
+	"Les boutons icônes de la barre, dans l'ordre."
+	^ toolBar layout presenters select: [ :each | each isKindOf: SpButtonPresenter ]
+]
+
+{ #category : 'commands' }
+AXPLFormApp >> toolBarButtonNamed: aCommandName [
+	"Le bouton icône de la commande de ce nom (sa bulle d'aide commence
+	par le nom de la commande)."
+	^ self toolBarButtons detect: [ :each | each help beginsWith: aCommandName ] ifNone: [ nil ]
+]
+
+{ #category : 'commands' }
+AXPLFormApp >> refreshToolBar [
+	"La barre d'icônes, en haut à côté des menus, reconstruite depuis les
+	commandes à chaque changement : leur état suit canBeExecuted (Ψ et la
+	trace seulement au niveau le plus privilégié, Enregistrer seulement
+	avec un niveau). Un espace sépare les icônes Dossier des icônes Ψ."
+	| layout |
+	layout := SpBoxLayout newLeftToRight spacing: 4; yourself.
+	self toolBarCommands
+		do: [ :group |
+			group do: [ :command |
+				layout add: (self iconButtonFor: command) width: 30 ] ]
+		separatedBy: [ layout add: (self newLabel label: '') width: 12 ].
+	toolBar layout: layout
 ]
 
 { #category : 'commands' }

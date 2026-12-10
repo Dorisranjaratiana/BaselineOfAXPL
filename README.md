@@ -11,9 +11,9 @@ Cette version ne contient **pas de partie web**.
 | Réutiliser **SimpleRene** au lieu d'en réécrire une version | `BaselineOfAXPL` (dépendance épinglée sur un commit), `AXPL-Descriptions` (méthodes d'extension et propriétés de `SRDescription`, jamais de copie) | [Dépendance](#dépendance) |
 | Dessiner les formulaires avec **Spec-Form** | `AXPL-SpecForm` : `AXPLSpecFormPresenter` (sous-classe de `SFContainerPresenter`) dans la fenêtre `AXPLFormApp` | [Dépendance](#dépendance) |
 | **Objectif 2** — « créer une petite hiérarchie de contexte ; par exemple un contexte peut enlever les descriptions qui sont optionnelles » | `AXPLContext`, `AXPLLevelContext`, `AXPLRequiredOnlyContext`, `AXPLCompositeContext` ; case « Obligatoires seulement » dans la fenêtre | [Contextes](#contextes-objectif-2) |
-| **Objectif 3** — « créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) » | `AXPLCommand`, `AXPLFieldCommand` (Commander2) générées depuis chaque description ; barre de menus, clic droit sur chaque champ, boutons et menu Ψ construits par Spec avec ces commandes ; raccourcis clavier | [Commandes et menus](#commandes-et-menus-objectif-3) |
+| **Objectif 3** — « créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) » | `AXPLCommand`, `AXPLFieldCommand` (Commander2) générées depuis chaque description ; barre de menus, clic droit sur chaque champ, icônes en haut construites par Spec avec ces commandes ; raccourcis clavier | [Commandes et menus](#commandes-et-menus-objectif-3) |
 
-Tout est vérifié par **172 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
+Tout est vérifié par **171 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
 
 ## Essayer
 
@@ -186,8 +186,7 @@ AXPLFieldCommand commandsFor: (framework psiEngine readDescription: 'Sexe').
 |---|---|
 | Barre de menus *Dossier / Champs / Ψ* (le menu *Champs* a un sous-menu par champ affiché) | `asMenuBarPresenter` |
 | **Clic droit** sur le nom d'un champ ou dans sa zone de saisie : les commandes de ce champ | `actions:` |
-| Boutons *Ouvrir…*, *Réinitialiser*, *Trace Ψ*, *Enregistrer* (actifs seulement si la commande est exécutable) | `asButtonPresenter` |
-| Bouton **Ψ — Réflexivité** : menu ouvert juste au-dessus du bouton, avec les commandes Ψ visibles directement (Créer un champ…, Annuler, Trace Ψ), puis le sous-menu **Champs** | `asMenuPresenter` (groupe affiché en groupe) |
+| Barre d'icônes en haut, à côté des menus : Ouvrir, Enregistrer, Réinitialiser, puis Créer un champ, Annuler Ψ, Trace Ψ — icônes seules, nom et raccourci en bulle d'aide, actives seulement si la commande est exécutable | `asButtonPresenter` |
 
 **3. Des raccourcis clavier.** Chaque commande principale a un raccourci (`defaultShortcutKey`) ; Spec l'affiche dans les menus et l'installe dans la fenêtre (`actions:`). *Pourquoi ce champ ?* (Ctrl+Maj+P) agit sur le champ qui a le focus. Les raccourcis évitent ceux de Pharo (Ctrl+O ouvre des outils, Ctrl+S et Ctrl+Z servent dans les champs de texte) ; sur Mac, Cmd remplace Ctrl.
 
