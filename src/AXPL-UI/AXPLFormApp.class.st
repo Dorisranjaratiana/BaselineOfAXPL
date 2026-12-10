@@ -56,7 +56,7 @@ AXPLFormApp class >> neutralHeight [
 AXPLFormApp class >> windowWidth [
     "Les menus et la liste des niveaux à droite tiennent sur cette
     largeur ; la même à tous les niveaux."
-    ^ 780
+    ^ 600
 ]
 
 { #category : 'accessing' }
