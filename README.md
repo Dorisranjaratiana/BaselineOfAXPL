@@ -13,7 +13,7 @@ Cette version ne contient **pas de partie web**.
 | **Objectif 2** — « créer une petite hiérarchie de contexte ; par exemple un contexte peut enlever les descriptions qui sont optionnelles » | `AXPLContext`, `AXPLLevelContext`, `AXPLRequiredOnlyContext`, `AXPLCompositeContext` ; case « Obligatoires seulement » dans la fenêtre | [Contextes](#contextes-objectif-2) |
 | **Objectif 3** — « créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) » | `AXPLCommand`, `AXPLFieldCommand` (Commander2) générées depuis chaque description ; barre de menus, clic droit sur chaque champ, barre d'outils standard de Spec construites avec ces commandes ; raccourcis clavier | [Commandes et menus](#commandes-et-menus-objectif-3) |
 
-Tout est vérifié par **171 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
+Tout est vérifié par **173 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
 
 ## Essayer
 

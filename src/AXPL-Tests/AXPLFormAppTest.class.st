@@ -270,6 +270,47 @@ AXPLFormAppTest >> testEnregistrerPuisOuvrirUnDossier [
 ]
 
 { #category : 'tests - dossiers' }
+AXPLFormAppTest >> testLesChoixSontEnregistresEtRouvertsDansUneVraieFenetre [
+	"Régression : dans une fenêtre ouverte, chaque nouveau dessin du
+	formulaire effaçait les champs à choix (Spec vide la liste à la
+	construction de son widget, et nil était écrit dans l'objet) : les
+	choix n'étaient pas dans le STON, ou disparaissaient à l'ouverture."
+	| window sexe |
+	app dossiersDirectory: FileSystem memory / 'dossiers'.
+	window := app open.
+	[ app levelDropList selectItem: #expert.
+	(app formPresenter widgetFor: 'Sexe') selectItem: 'Autre'.
+	(app formPresenter widgetFor: 'Statut de Sortie') selectItem: 'Transfert'.
+	"Changer de niveau redessine le formulaire : le choix reste."
+	app levelDropList selectItem: #base.
+	self assert: client sexe equals: 'Autre'.
+	self assert: (app formPresenter widgetFor: 'Sexe') selectedItem equals: 'Autre'.
+	app levelDropList selectItem: #expert.
+	self assert: (app framework savedValues at: 'Statut de Sortie') equals: 'Transfert'.
+	app saveDossierAs: 'choix'.
+	app resetInterface.
+	app levelDropList selectItem: #expert.
+	app openDossier: 'choix'.
+	sexe := app framework psiEngine readDescription: 'Sexe'.
+	self assert: (sexe read: app targetObject) equals: 'Autre'.
+	self assert: (app formPresenter widgetFor: 'Sexe') selectedItem equals: 'Autre'.
+	self assert: (app formPresenter widgetFor: 'Statut de Sortie') selectedItem equals: 'Transfert' ]
+		ensure: [ window close ]
+]
+
+{ #category : 'tests - dossiers' }
+AXPLFormAppTest >> testUnChampAChoixSansValeurResteVide [
+	"Sans valeur, la liste ne choisit rien d'office (pas de premier choix
+	écrit dans l'objet à l'ouverture de la fenêtre)."
+	| window |
+	window := app open.
+	[ app levelDropList selectItem: #expert.
+	self assert: (app formPresenter widgetFor: 'Sexe') selectedItem isNil.
+	self assert: client sexe isNil ]
+		ensure: [ window close ]
+]
+
+{ #category : 'tests - dossiers' }
 AXPLFormAppTest >> testOuvrirSansNiveauResteSurLEcranNeutre [
     app dossiersDirectory: FileSystem memory / 'dossiers'.
     app saveDossierAs: 'vide'.

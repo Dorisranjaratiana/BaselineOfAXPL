@@ -124,20 +124,31 @@ AXPLSpecFormBuilder >> visitStringDescription: aDescription [
 { #category : 'visiting' }
 AXPLSpecFormBuilder >> visitSingleOptionDescription: aDescription [
 	"newDropList du trait SpTPresenterBuilder passe par #application, que
-	ce constructeur n'a pas : on le demande au presenter du formulaire."
-	| dropList |
+	ce constructeur n'a pas : on le demande au presenter du formulaire.
+	Corrigé : la liste était toujours créée « sans sélection »
+	(startWithoutSelection). Quand Spec construit son widget, il efface
+	alors la sélection (SpMorphicDropListAdapter >> verifyInitialStatus) ;
+	la liste signalait ce changement et nil était écrit dans l'objet. Le
+	choix était perdu à chaque nouveau dessin du formulaire (ouverture
+	d'un dossier, changement de niveau ou de contexte), puis enregistré
+	vide dans le STON. « Sans sélection » n'est donc demandé que si le
+	champ n'a pas de valeur, et une sélection vide n'est jamais écrite
+	(la liste ne propose pas de choix vide)."
+	| dropList value |
+	value := self read: aDescription.
 	dropList := self presenter newDropList.
+	value ifNil: [ dropList startWithoutSelection ].
 	dropList
-		startWithoutSelection;
 		items: aDescription options;
 		display: [ :each |
 			each
 				ifNil: [ '' ]
 				ifNotNil: [ aDescription reference toString: each ] ].
-	(self read: aDescription) ifNotNil: [ :value | dropList selectItem: value ].
+	value ifNotNil: [ dropList selectItem: value ].
 	dropList
 		enabled: aDescription isReadOnly not;
-		whenSelectedItemChangedDo: [ :each | self write: each description: aDescription ].
+		whenSelectedItemChangedDo: [ :each |
+			each ifNotNil: [ self write: each description: aDescription ] ].
 	self appendWidget: dropList description: aDescription
 ]
 
