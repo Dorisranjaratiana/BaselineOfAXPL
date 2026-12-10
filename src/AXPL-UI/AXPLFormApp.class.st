@@ -40,7 +40,9 @@ Class {
 		'menuContainer',
 		'menuBar',
 		'savedExtent',
-		'menuRow'
+		'menuRow',
+		'displayedHidden',
+		'formScrolls'
 	],
 	#category : 'AXPL-UI',
 	#package : 'AXPL-UI'
@@ -661,7 +663,6 @@ AXPLFormApp >> createFieldNamed: aLabel type: aTypeName level: aLevel options: a
         on: Error
         do: [ :err | ^ self tell: err messageText title: 'Ψ refusé' ].
     self updateInterface.
-    self showStatus: 'Ψ : champ « ' , aLabel , ' » créé (niveau ' , aLevel asString capitalized , ').'
 ]
 
 { #category : 'psi' }
@@ -719,7 +720,6 @@ AXPLFormApp >> runPsiEditExplanation: aLabel [
         on: Error
         do: [ :err | ^ self tell: err messageText title: 'Ψ refusé' ].
     self updateInterface.
-    self showStatus: 'Ψ : explication de « ' , aLabel , ' » mise à jour (' , (cibles at: index) capitalized , ').'
 ]
 
 { #category : 'psi' }
@@ -740,7 +740,6 @@ AXPLFormApp >> runPsiChangeLevel: aLabel [
     nouveauNiveau = desc level ifTrue: [ ^ self ].
     self psiEngine setLevel: nouveauNiveau ofDescription: aLabel.
     self updateInterface.
-    self showStatus: 'Ψ : « ' , aLabel , ' » est maintenant au niveau ' , nouveauNiveau asString capitalized , '.'
 ]
 
 { #category : 'psi' }
@@ -757,7 +756,6 @@ AXPLFormApp >> runPsiRelabel: aLabel [
         on: Error
         do: [ :err | ^ self tell: err messageText title: 'Ψ refusé' ].
     self updateInterface.
-    self showStatus: 'Ψ : « ' , aLabel , ' » renommé en « ' , nouveauLabel , ' ».'
 ]
 
 { #category : 'psi' }
@@ -774,7 +772,6 @@ AXPLFormApp >> runPsiToggleRequired: aLabel [
         okLabel: 'Rendre ' , etat) ifFalse: [ ^ self ].
     self psiEngine setRequired: nouvelEtat ofDescription: aLabel.
     self updateInterface.
-    self showStatus: 'Ψ : « ' , aLabel , ' » est maintenant ' , etat , '.'
 ]
 
 { #category : 'psi' }
@@ -794,21 +791,18 @@ AXPLFormApp >> runPsiEditOptions: aLabel [
         on: Error
         do: [ :err | ^ self tell: err messageText title: 'Ψ refusé' ].
     self updateInterface.
-    self showStatus: 'Ψ : options de « ' , aLabel , ' » : ' , (', ' join: options) , '.'
 ]
 
 { #category : 'psi' }
 AXPLFormApp >> runPsiUndo [
     "↶ Montre la modification Ψ qui va être défaite, puis l'annule."
-    | change |
     self psiEngine canUndo ifFalse: [
         ^ self tell: 'Aucune modification Ψ à annuler.' title: 'Annuler Ψ' ].
     (self
         confirm: 'Défaire : « ' , self psiEngine lastUndoableChange , ' » ?'
         title: 'Annuler Ψ'
         okLabel: 'Défaire') ifFalse: [ ^ self ].
-    change := self undoLastPsiChange.
-    self showStatus: 'Ψ annulé : ' , change
+    self undoLastPsiChange
 ]
 
 { #category : 'psi' }
@@ -830,7 +824,6 @@ AXPLFormApp >> runPsiRemoveField: aLabel [
         okLabel: 'Supprimer') ifFalse: [ ^ self ].
     self psiEngine removeField: aLabel.
     self updateInterface.
-    self showStatus: 'Ψ : champ « ' , aLabel , ' » supprimé.'
 ]
 
 { #category : 'updating' }
@@ -1014,7 +1007,8 @@ AXPLFormApp >> updateInterface [
     "Titre contextuel ; les nouveaux widgets affichent les valeurs de
     l'objet, donc aucune saisie refusée en attente."
     pendingErrors := Dictionary new.
-    self showStatus: ''.
+    "Directement : showStatus: réajusterait la fenêtre sur l'ancien formulaire."
+    statusLabel label: ''; visible: false.
     self refreshWindowTitle.
 
 
@@ -1049,11 +1043,12 @@ AXPLFormApp >> updateInterface [
     — d'où des barres de défilement en revenant à Simple, jamais en
     partant de l'écran neutre (la fenêtre y grandit au lieu de rétrécir)."
     self resizeWindowFor: visibleDescs size hiddenButtonShown: hidden notEmpty.
+    displayedHidden := hidden.
+    formScrolls := (self desiredHeightFor: visibleDescs size hiddenButtonShown: hidden notEmpty)
+        > self maxWindowHeight.
     formContainer := self newPresenter.
     formContainer layout: (self formLayoutHeight: (self formHeightFor: visibleDescs size) hidden: hidden).
-    bodyContainer layout: (self formBodyLayoutScrollable:
-        (self desiredHeightFor: visibleDescs size hiddenButtonShown: hidden notEmpty)
-            > self maxWindowHeight).
+    bodyContainer layout: (self formBodyLayoutScrollable: formScrolls).
     self fitWindowToForm: hidden.
     self refreshMenuBar.
 ]
@@ -1090,6 +1085,11 @@ AXPLFormApp >> fitWindowToForm: hiddenDescriptions [
     (self window notNil and: [ self window isOpen ]) ifFalse: [ ^ self ].
     (formPresenter notNil and: [ formPresenter adapter notNil ]) ifFalse: [ ^ self ].
     win := self window adapter widget.
+    "Une ligne d'état qui vient d'apparaître ne déplace le formulaire
+    qu'au prochain calcul de la disposition : on le demande avant de
+    mesurer."
+    statusLabel adapter ifNotNil: [ :adapter | adapter widget layoutChanged ].
+    win layoutChanged.
     win fullBounds.
     form := formPresenter adapter widget.
     top := form top.
@@ -1103,18 +1103,34 @@ AXPLFormApp >> fitWindowToForm: hiddenDescriptions [
     buttonPart := hiddenDescriptions isEmpty
         ifTrue: [ 0 ]
         ifFalse: [ formContainer layout presenters last adapter widget height + 8 ].
-    below := win bounds bottom - bodyContainer adapter widget bounds bottom.
+    "Sous le formulaire : la marge du bas (le bord de la fenêtre la
+    recouvre de 2 pixels, mesuré). Pas mesurée sur bodyContainer ni sur
+    le contenu de la fenêtre : ils débordent d'autant quand le formulaire
+    vient d'être poussé vers le bas, et la fenêtre ne grandissait pas."
+    below := self class margin - 2.
     height := (top - win top) + measured + buttonPart + below.
     formContainer layout: (self formLayoutHeight: measured hidden: hiddenDescriptions).
-    self window resize: self class windowWidth @ (height min: self maxWindowHeight)
+    self window resize: self class windowWidth @ (height min: self maxWindowHeight).
+    "Plus haut que l'écran une fois mesuré : la fenêtre s'arrête au bord
+    de l'écran et le formulaire défile (la fenêtre est réduite AVANT de
+    construire la zone défilante, cf. updateInterface)."
+    (height > self maxWindowHeight and: [ formScrolls ~= true ]) ifTrue: [
+        formScrolls := true.
+        bodyContainer layout: (self formBodyLayoutScrollable: true) ]
 ]
 
 { #category : 'updating' }
 AXPLFormApp >> showStatus: aString [
     "La ligne de message, sous les menus : cachée quand il n'y a rien à
-    dire, pour ne pas laisser une bande vide au-dessus du formulaire."
+    dire, pour ne pas laisser une bande vide au-dessus du formulaire.
+    Quand elle apparaît ou disparaît, le formulaire se déplace : la
+    fenêtre est réajustée, sinon le dernier champ était coupé."
+    | wasVisible |
+    wasVisible := statusLabel isVisible.
     statusLabel label: aString.
-    statusLabel visible: aString notEmpty
+    statusLabel visible: aString notEmpty.
+    (wasVisible ~= aString notEmpty and: [ formPresenter notNil ])
+        ifTrue: [ self fitWindowToForm: (displayedHidden ifNil: [ #() ]) ]
 ]
 
 { #category : 'updating' }

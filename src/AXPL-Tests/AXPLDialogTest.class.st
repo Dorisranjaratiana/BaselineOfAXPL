@@ -98,7 +98,8 @@ AXPLDialogTest >> testNouveauChampEnUneSeuleFenetre [
 	self assert: seen asArray equals: #( 'Ψ — Nouveau champ' ).
 	self assert: (app psiEngine readDescription: 'Poids') level equals: #base.
 	self assert: ((app psiEngine readDescription: 'Poids') isKindOf: SRNumberDescription).
-	self assert: (app statusLabel label includesSubstring: 'Poids')
+	"Pas de message « Ψ : champ créé » : le champ apparaît, cela suffit."
+	self assert: app statusLabel label isEmpty
 ]
 
 { #category : 'tests' }
@@ -226,4 +227,59 @@ AXPLDialogTest >> testBoutonsEnFrancais [
 		d cancel ].
 	self assert: labels asArray equals: #( 'Annuler' 'Supprimer' ).
 	self assert: (app psiEngine readDescription: 'Sexe') notNil
+]
+
+{ #category : 'helpers' }
+AXPLDialogTest >> assertLastFieldVisible [
+	"Le dernier champ du formulaire est entier dans la fenêtre."
+	| last |
+	self currentWorld doOneCycle.
+	last := app formPresenter layout presenters last adapter widget.
+	self
+		assert: last bottom <= (window adapter widget bottom - 4)
+		description: 'Dernier champ coupé : bas ' , last bottom printString , ', fenêtre '
+			, window adapter widget bottom printString
+]
+
+{ #category : 'tests' }
+AXPLDialogTest >> testApresUnNouveauChampLaFenetreGrandit [
+	"Régression : le champ créé en Expert était coupé en bas de la fenêtre."
+	| avant |
+	app levelDropList selectItem: #expert.
+	self currentWorld doOneCycle.
+	avant := window adapter widget height.
+	self
+		during: [ app runPsiCreateField ]
+		do: [ :dialog |
+			dialog valueAt: #label put: 'Groupe sanguin'.
+			dialog accept ].
+	self assertLastFieldVisible.
+	self assert: window adapter widget height > avant.
+	self assert: app statusLabel isVisible not
+]
+
+{ #category : 'tests' }
+AXPLDialogTest >> testUnMessageNeCoupePasLeDernierChamp [
+	"Régression : la ligne d'état apparaissait après la mesure de la
+	fenêtre et poussait le dernier champ hors de la fenêtre."
+	app levelDropList selectItem: #expert.
+	client nom: 'Dupont'; prenom: 'Jean'; age: 40.
+	[ app saveAs ] valueSupplyingAnswer: 'patient1'.
+	self assert: app statusLabel isVisible.
+	self assertLastFieldVisible.
+	app showStatus: ''.
+	self assertLastFieldVisible
+]
+
+{ #category : 'tests' }
+AXPLDialogTest >> testSurUnPetitEcranLeFormulaireDefile [
+	"Plus haut que l'écran : la fenêtre s'arrête au bord de l'écran et
+	le formulaire défile au lieu d'être coupé."
+	self currentWorld extent: 1600 @ 500.
+	self currentWorld doOneCycle.
+	app levelDropList selectItem: #expert.
+	self currentWorld doOneCycle.
+	self assert: window adapter widget height <= app maxWindowHeight.
+	self assert: (app bodyContainer adapter widget allMorphs anySatisfy: [ :m |
+		m isKindOf: GeneralScrollPaneMorph ])
 ]
