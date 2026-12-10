@@ -37,6 +37,10 @@ AXPLReflexiveScenario demo.
 
 Dans le *Test Runner*, lancer les packages `AXPL-Tests` et `AXPL-SpecForm-Tests`. La CI les exécute à chaque push dans un Pharo 13 neuf.
 
+## Remerciements
+
+Merci à Stéphane Ducasse et à la communauté Pharo.
+
 ## Licence
 
 MIT - voir le fichier [LICENSE](LICENSE).
