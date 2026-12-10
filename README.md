@@ -39,6 +39,8 @@ Dans le *Test Runner*, lancer les packages `AXPL-Tests` et `AXPL-SpecForm-Tests`
 
 ## Remerciements
 
+<img src="images/pharo-logo.png" alt="Pharo" height="60">
+
 Merci à Stéphane Ducasse et à la communauté Pharo.
 
 ## Licence
