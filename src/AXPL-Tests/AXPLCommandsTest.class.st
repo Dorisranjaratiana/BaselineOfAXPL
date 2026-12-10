@@ -234,19 +234,28 @@ AXPLCommandsTest >> testLesBoutonsSontConstruitsDepuisLesCommandes [
 ]
 
 { #category : 'tests - un seul chemin' }
-AXPLCommandsTest >> testTousLesBoutonsSontDesIconesEnHaut [
-	"Tous les boutons sont en haut, à côté des menus, en icônes seules
-	construites depuis les commandes ; la bulle d'aide donne le nom et le
-	raccourci. Plus de barre de boutons sous le formulaire."
+AXPLCommandsTest >> testLaBarreDOutilsStandardDeSpec [
+	"Tous les boutons sont dans la barre d'outils standard de Spec, sous
+	les menus : icône et nom, remplie depuis les commandes ; la bulle
+	d'aide donne le nom complet et le raccourci. Plus de barre de boutons
+	sous le formulaire."
 	app levelDropList selectItem: #expert.
+	self assert: (app toolBar isKindOf: SpToolbarPresenter).
+	self assert: app toolBar isDisplayModeBoth.
+	self
+		assert: (app toolBar leftItems collect: [ :each | each label ]) asArray
+		equals: #( 'Ouvrir' 'Enregistrer' 'Réinitialiser' ).
+	self
+		assert: (app toolBarButtons collect: [ :each | each label ]) asArray
+		equals: #( 'Ouvrir' 'Enregistrer' 'Réinitialiser' 'Nouveau champ' 'Annuler Ψ' 'Trace Ψ' ).
+	self assert: (app toolBar rightItems collect: [ :each | each label ]) asArray
+		equals: #( 'Trace Ψ' 'Annuler Ψ' 'Nouveau champ' ).
 	self
 		assert: (app toolBarButtons collect: [ :each | each help ]) asArray
 		equals: #( 'Ouvrir… (Shift+Ctrl+O)' 'Enregistrer (Shift+Ctrl+S)' 'Réinitialiser'
 			'Créer un champ… (Shift+Ctrl+N)' 'Annuler la dernière modification Ψ (Shift+Ctrl+U)'
 			'Trace Ψ (Shift+Ctrl+T)' ).
-	app toolBarButtons do: [ :each |
-		self assert: each label isEmptyOrNil.
-		self assert: each icon notNil ].
+	app toolBarButtons do: [ :each | self assert: each icon notNil ].
 	self assert: (app bodyContainer layout presenters allSatisfy: [ :each | (each isKindOf: SpButtonPresenter) not ]).
 	self deny: (AXPLFormApp includesSelector: #openPsiMenu)
 ]

@@ -8,10 +8,11 @@ Slots principaux :
     objectif 3) : la barre de menus, la barre d'icônes à côté d'elle et le
     menu du clic droit sur chaque champ sont construits par Spec avec ces
     commandes, et leurs raccourcis clavier installés par Spec (actions:)
-  - toolBar : tous les boutons, en haut à côté des menus, en icônes seules
-    (Ouvrir, Enregistrer, Réinitialiser | Créer un champ, Annuler Ψ,
-    Trace Ψ), chacun construit depuis sa commande (asButtonPresenter) ;
-    les icônes Ψ ne sont actives qu'au niveau le plus privilégié ;
+  - toolBar : la barre d'outils standard de Spec (SpToolbarPresenter),
+    sous les menus comme dans les outils de Pharo : icône et nom de chaque
+    commande (Ouvrir, Enregistrer, Réinitialiser à gauche ; Nouveau champ,
+    Annuler Ψ, Trace Ψ à droite), remplie par Spec depuis les commandes ;
+    les boutons Ψ ne sont actifs qu'au niveau le plus privilégié ;
     💾 dossiers STON rangés dans dossiersDirectory (par défaut
     <image>/axpl-dossiers)
 updateInterface : méthode centrale qui orchestre ①②⑦⑧⑨⑩. Le formulaire
@@ -52,8 +53,9 @@ AXPLFormApp class >> neutralHeight [
 
 { #category : 'accessing' }
 AXPLFormApp class >> menuBarHeight [
-    "Barre de menus (25) et l'espacement qui la suit (10)."
-    ^ 35
+    "Barre de menus (25) et barre d'outils (45, icône et nom), chacune
+    suivie de l'espacement (10) — mesurées sur une vraie fenêtre."
+    ^ 90
 ]
 
 { #category : 'instance creation' }
@@ -83,11 +85,8 @@ AXPLFormApp >> defaultLayout [
     ^ SpBoxLayout newTopToBottom
         spacing: 10;
         borderWidth: 15;
-        add: (SpBoxLayout newLeftToRight
-            spacing: 12;
-            add: menuContainer width: 200;
-            add: toolBar expand: false;
-            yourself) height: 25;
+        add: menuContainer height: 25;
+        add: toolBar expand: false;
         add: statusLabel expand: false;
         add: (SpBoxLayout newHorizontal
             spacing: 8;
@@ -162,7 +161,8 @@ AXPLFormApp >> initializePresenters [
         help: 'Contexte : ne montrer que les champs obligatoires';
         whenChangedDo: [ self updateInterface ];
         yourself.
-    toolBar := self newPresenter.
+    toolBar := self newToolbar.
+    toolBar beBoth.
     self refreshToolBar.
     self refreshMenuBar.
 ]
@@ -980,17 +980,53 @@ AXPLFormApp >> windowActionsGroup [
 ]
 
 { #category : 'commands' }
-AXPLFormApp >> iconButtonFor: aSpCommand [
-	"Un bouton icône construit par Spec depuis une commande
-	(asButtonPresenter) : l'icône de la commande, son nom et son raccourci
-	en bulle d'aide, actif seulement si la commande est exécutable."
-	| button |
-	button := aSpCommand asButtonPresenter.
-	button owner: self.
-	button
-		label: '';
-		help: (self helpTextFor: aSpCommand).
-	^ button
+AXPLFormApp class >> toolBarCommandClasses [
+	"Les commandes de la barre d'outils : Dossier à gauche, Ψ à droite."
+	^ {
+		{ AXPLOpenDossierCommand. AXPLSaveCommand. AXPLResetCommand }.
+		{ AXPLPsiCreateFieldCommand. AXPLPsiUndoCommand. AXPLTraceCommand } }
+]
+
+{ #category : 'commands' }
+AXPLFormApp >> toolBarGroup [
+	"Le groupe de commandes dont Spec remplit la barre d'outils, avec la
+	fenêtre pour contexte. Les commandes Ψ sont rangées à droite."
+	| group |
+	group := (CmCommandGroup named: 'Barre d''outils') asSpecGroup.
+	self class toolBarCommandClasses first do: [ :each |
+		group register: each forSpec ].
+	"Spec pose les boutons de droite de droite à gauche : on les donne à
+	l'envers pour lire Nouveau champ, Annuler Ψ, Trace Ψ."
+	self class toolBarCommandClasses second reverseDo: [ :each |
+		group register: (each forSpec beDisplayedOnRightSide; yourself) ].
+	^ self withThisContext: group
+]
+
+{ #category : 'commands' }
+AXPLFormApp >> refreshToolBar [
+	"La barre d'outils standard de Spec (SpToolbarPresenter), sous la
+	barre de menus comme dans les outils de Pharo : icône et nom de
+	chaque commande (beBoth). Spec la remplit depuis les commandes
+	(fillWith:) ; elle est reconstruite à chaque changement, l'état de
+	chaque bouton suivant canBeExecuted (Ψ et la trace seulement au niveau
+	le plus privilégié, Enregistrer seulement avec un niveau). Le nom
+	affiché est court ; la bulle d'aide donne le nom complet et le
+	raccourci."
+	| group |
+	group := self toolBarGroup.
+	toolBar fillWith: group.
+	group entries do: [ :specCommand |
+		specCommand presenter ifNotNil: [ :button |
+			specCommand innerCommand class defaultToolbarLabel ifNotNil: [ :label |
+				button label: label ].
+			button help: (self helpTextFor: specCommand) ] ]
+]
+
+{ #category : 'commands' }
+AXPLFormApp >> toolBarButtons [
+	"Les boutons de la barre d'outils, dans l'ordre où on les voit, de
+	gauche à droite (Spec range ceux de droite à l'envers)."
+	^ toolBar leftItems asArray , toolBar rightItems asArray reversed
 ]
 
 { #category : 'commands' }
@@ -1003,42 +1039,10 @@ AXPLFormApp >> helpTextFor: aSpCommand [
 ]
 
 { #category : 'commands' }
-AXPLFormApp >> toolBarCommands [
-	"Les commandes de la barre d'icônes, en deux groupes : Dossier puis Ψ."
-	| menu |
-	menu := self menuCommands.
-	^ {
-		{ menu / 'Dossier' / 'Ouvrir…'. menu / 'Dossier' / 'Enregistrer'. menu / 'Dossier' / 'Réinitialiser' }.
-		{ menu / 'Ψ' / 'Créer un champ…'. menu / 'Ψ' / 'Annuler la dernière modification Ψ'. menu / 'Ψ' / 'Trace Ψ' } }
-]
-
-{ #category : 'commands' }
-AXPLFormApp >> toolBarButtons [
-	"Les boutons icônes de la barre, dans l'ordre."
-	^ toolBar layout presenters select: [ :each | each isKindOf: SpButtonPresenter ]
-]
-
-{ #category : 'commands' }
 AXPLFormApp >> toolBarButtonNamed: aCommandName [
 	"Le bouton icône de la commande de ce nom (sa bulle d'aide commence
 	par le nom de la commande)."
 	^ self toolBarButtons detect: [ :each | each help beginsWith: aCommandName ] ifNone: [ nil ]
-]
-
-{ #category : 'commands' }
-AXPLFormApp >> refreshToolBar [
-	"La barre d'icônes, en haut à côté des menus, reconstruite depuis les
-	commandes à chaque changement : leur état suit canBeExecuted (Ψ et la
-	trace seulement au niveau le plus privilégié, Enregistrer seulement
-	avec un niveau). Un espace sépare les icônes Dossier des icônes Ψ."
-	| layout |
-	layout := SpBoxLayout newLeftToRight spacing: 4; yourself.
-	self toolBarCommands
-		do: [ :group |
-			group do: [ :command |
-				layout add: (self iconButtonFor: command) width: 30 ] ]
-		separatedBy: [ layout add: (self newLabel label: '') width: 12 ].
-	toolBar layout: layout
 ]
 
 { #category : 'commands' }

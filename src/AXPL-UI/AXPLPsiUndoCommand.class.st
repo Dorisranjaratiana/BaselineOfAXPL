@@ -38,3 +38,8 @@ AXPLPsiUndoCommand >> initialize [
 		name: 'Annuler la dernière modification Ψ';
 		description: 'Ψ : défaire la dernière intercession.'
 ]
+
+{ #category : 'accessing' }
+AXPLPsiUndoCommand class >> defaultToolbarLabel [
+	^ 'Annuler Ψ'
+]

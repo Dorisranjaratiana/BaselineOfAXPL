@@ -72,3 +72,10 @@ AXPLCommand >> asSpecCommand [
 AXPLCommand >> isPsiAvailable [
 	^ self app notNil and: [ self app isPsiAvailable ]
 ]
+
+{ #category : 'accessing' }
+AXPLCommand class >> defaultToolbarLabel [
+	"Le texte court affiché sous l'icône dans la barre d'outils (nil : le
+	nom de la commande)."
+	^ nil
+]

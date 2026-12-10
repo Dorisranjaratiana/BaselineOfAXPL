@@ -90,7 +90,8 @@ AXPLFormAppTest >> testHauteurSouhaiteeSuitLeNombreDeChamps [
     self assert: (app desiredHeightFor: 5 hiddenButtonShown: true)
         < (app desiredHeightFor: 11 hiddenButtonShown: true).
     "343 mesurés sur une vraie fenêtre depuis que les boutons sont en haut
-    (plus de barre sous le formulaire), + 35 pour la barre de menus."
+    (plus de barre sous le formulaire), + la barre de menus et la barre
+    d'outils."
     self assert: (app desiredHeightFor: 5 hiddenButtonShown: true) equals: 343 + AXPLFormApp menuBarHeight.
     self assert: (app desiredHeightFor: 0 hiddenButtonShown: false) equals: 300.
 ]
