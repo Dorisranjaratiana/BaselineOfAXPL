@@ -39,7 +39,8 @@ Class {
 		'formPresenter',
 		'menuContainer',
 		'menuBar',
-		'savedExtent'
+		'savedExtent',
+		'menuRow'
 	],
 	#category : 'AXPL-UI',
 	#package : 'AXPL-UI'
@@ -87,9 +88,14 @@ AXPLFormApp class >> windowChromeHeight [
 
 { #category : 'accessing' }
 AXPLFormApp class >> windowWidth [
-    "Les menus et la liste des niveaux à droite tiennent sur cette
-    largeur ; la même à tous les niveaux."
-    ^ 600
+    "Juste assez large pour la ligne du haut en Expert : marge, menus
+    Fichier Champs Ψ Aide, 1,5 cm, liste des niveaux, marge — la même
+    marge à droite qu'à gauche. La même largeur à tous les niveaux : la
+    fenêtre ne change pas de largeur quand on change de niveau."
+    ^ (self windowFrameWidth + self margin) * 2
+        + (self menuBarWidthFor: #( 'Fichier' 'Champs' 'Ψ' 'Aide' ))
+        + self menuGap
+        + self levelListWidth
 ]
 
 { #category : 'accessing' }
@@ -127,15 +133,77 @@ AXPLFormApp >> defaultLayout [
     ^ SpBoxLayout newTopToBottom
         spacing: 8;
         borderWidth: self class margin;
-        add: (SpBoxLayout newLeftToRight
-                spacing: 8;
-                add: (SpBoxLayout newTopToBottom add: menuContainer; yourself);
-                add: levelDropList width: 170;
-                yourself)
+        add: self menuRow
             withConstraints: [ :c | c height: 28; expand: false ];
         add: statusLabel expand: false;
         add: bodyContainer expand: true;
         yourself
+]
+
+{ #category : 'layout' }
+AXPLFormApp >> menuRow [
+    "La ligne du haut : les menus, juste assez larges pour leurs titres,
+    puis la liste des niveaux, calée à droite. La fenêtre est juste assez
+    large (windowWidth) pour qu'en Expert la liste soit à 1,5 cm (menuGap)
+    après « Aide » ; sans le menu Ψ, l'espace est un peu plus grand."
+    ^ menuRow ifNil: [
+        menuRow := SpBoxLayout newLeftToRight
+            add: menuContainer width: self menuBarWidth;
+            add: self newLabel expand: true;
+            add: levelDropList width: self class levelListWidth;
+            yourself ]
+]
+
+{ #category : 'layout' }
+AXPLFormApp class >> menuGap [
+    "1,5 cm entre « Aide » et la liste des niveaux (57 pixels à 96 ppp)."
+    ^ 57
+]
+
+{ #category : 'layout' }
+AXPLFormApp class >> menuBarWidthFor: aCollectionOfTitles [
+    "La largeur de la barre de menus jusqu'au bord droit du dernier
+    titre : chaque titre et sa flèche (+ 20), 3 pixels de séparateur de
+    chaque côté — mesuré sur la barre de Pharo (ToolDockingBarMorph)."
+    | font |
+    font := StandardFonts menuFont.
+    ^ (aCollectionOfTitles inject: 0 into: [ :sum :each | sum + (font widthOfString: each) + 20 ])
+        + (6 * aCollectionOfTitles size) - 3
+]
+
+{ #category : 'layout' }
+AXPLFormApp class >> levelListWidth [
+    ^ 170
+]
+
+{ #category : 'layout' }
+AXPLFormApp class >> windowFrameWidth [
+    "Le bord de la fenêtre Pharo, de chaque côté, avant la marge."
+    ^ 5
+]
+
+{ #category : 'layout' }
+AXPLFormApp >> menuBarWidth [
+    "La largeur de la barre de menus jusqu'au bord droit d'« Aide » :
+    chaque titre et sa flèche (+ 20), 3 pixels de séparateur de chaque
+    côté — mesuré sur la barre de Pharo (ToolDockingBarMorph)."
+    ^ self class menuBarWidthFor:
+        ((self rootCommandsGroup / 'Menu') entries collect: [ :each | each name ])
+]
+
+{ #category : 'layout' }
+AXPLFormApp >> fitMenuRow [
+    "Le menu Ψ apparaît ou disparaît avec le niveau : la barre change de
+    largeur et la liste des niveaux la suit. Seule la barre de menus est
+    remplacée dans la ligne : reconstruite, la liste des niveaux
+    effacerait son choix (verifyInitialStatus). À refaire à chaque
+    nouvelle barre : quand menuContainer change de layout, Spec oublie la
+    largeur que la ligne lui donnait."
+    | constraints |
+    menuRow ifNil: [ ^ self ].
+    constraints := menuRow constraintsFor: menuContainer.
+    constraints width: self menuBarWidth.
+    menuRow replace: menuContainer with: menuContainer withConstraints: constraints
 ]
 
 { #category : 'layout' }
@@ -1372,5 +1440,6 @@ AXPLFormApp >> refreshMenuBar [
 	menuBar := (self rootCommandsGroup / 'Menu') asMenuBarPresenter.
 	menuContainer layout: (SpBoxLayout newVertical
 		add: menuBar;
-		yourself)
+		yourself).
+	self fitMenuRow
 ]

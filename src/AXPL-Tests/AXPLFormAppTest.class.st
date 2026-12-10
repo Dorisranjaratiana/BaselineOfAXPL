@@ -399,3 +399,38 @@ AXPLFormAppTest >> testLInfobulleEstSurLeWidgetMorphicDuLabel [
 		ensure: [ window close ]
 ]
 
+
+{ #category : 'tests' }
+AXPLFormAppTest >> testLaListeDesNiveauxEstA15cmDApresAideEtLaFenetreFinitApres [
+	"La fenêtre finit juste après la liste des niveaux, avec la même marge
+	à droite qu'à gauche de « Fichier ». En Expert, la liste est à 1,5 cm
+	(57 pixels) après « Aide » ; sans le menu Ψ (Simple), un peu plus loin.
+	La largeur ne change pas d'un niveau à l'autre."
+	| window worldExtent |
+	worldExtent := self currentWorld extent.
+	self currentWorld extent: (worldExtent max: 1600 @ 1000).
+	window := app open.
+	[ #( #expert #simple ) do: [ :lvl |
+			| items fichier aide list win gap |
+			app levelDropList selectItem: lvl.
+			self currentWorld doOneCycle.
+			items := app menuBar adapter widget submorphs select: [ :m | m isKindOf: MenuItemMorph ].
+			fichier := items first.
+			aide := items last.
+			list := app levelDropList adapter widget.
+			win := window adapter widget.
+			self assert: aide contents asString equals: 'Aide'.
+			self assert: win width equals: AXPLFormApp windowWidth.
+			self
+				assert: ((win right - list right) - (fichier left - win left)) abs <= 3
+				description: lvl asString , ' : marge droite ' , (win right - list right) printString
+					, ', marge gauche ' , (fichier left - win left) printString.
+			gap := list left - aide right.
+			lvl = #expert
+				ifTrue: [ self assert: (gap between: AXPLFormApp menuGap - 3 and: AXPLFormApp menuGap + 3)
+						description: 'Expert : ' , gap printString , ' pixels entre Aide et la liste' ]
+				ifFalse: [ self assert: gap > AXPLFormApp menuGap ] ] ]
+		ensure: [
+			window close.
+			self currentWorld extent: worldExtent ]
+]
