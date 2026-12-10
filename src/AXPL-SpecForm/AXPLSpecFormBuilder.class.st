@@ -51,7 +51,7 @@ AXPLSpecFormBuilder >> appendWidget: aWidget description: aDescription [
 	case. (Centrer par les contraintes de la grille agrandissait toutes
 	les lignes.)"
 	builder
-		add: (self centeredVertically: label);
+		add: (self labelCell: label);
 		add: ((aWidget isKindOf: SpCheckBoxPresenter)
 			ifTrue: [ self centeredVertically: aWidget ]
 			ifFalse: [ aWidget ]);
@@ -185,11 +185,12 @@ AXPLSpecFormBuilder >> visitBooleanDescription: aDescription [
 
 { #category : 'visiting' }
 AXPLSpecFormBuilder >> visitContainer: aContainer [
-	"Mêmes espacements que la fenêtre AXΨL : 33 pixels par ligne, sur
-	lesquels est calculée la hauteur de la fenêtre (AXPLFormApp)."
+	"10 pixels entre les lignes : avec les zones de saisie de 30 pixels,
+	une ligne tous les 40 pixels, sur lesquels AXPLFormApp calcule la
+	hauteur de la fenêtre."
 	super visitContainer: aContainer.
 	gridLayout
-		rowSpacing: 8;
+		rowSpacing: 10;
 		columnSpacing: 15
 ]
 
@@ -226,6 +227,18 @@ AXPLSpecFormBuilder >> centeredVertically: aPresenter [
 		layout: (SpBoxLayout newLeftToRight
 			vAlignCenter;
 			add: aPresenter expand: false;
+			yourself);
+		yourself
+]
+
+{ #category : 'private' }
+AXPLSpecFormBuilder >> labelCell: aLabel [
+	"La colonne des noms : 150 pixels, le nom centré verticalement sur sa
+	zone de saisie."
+	^ presenter newPresenter
+		layout: (SpBoxLayout newLeftToRight
+			vAlignCenter;
+			add: aLabel width: 150;
 			yourself);
 		yourself
 ]

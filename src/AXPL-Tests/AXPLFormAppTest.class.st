@@ -87,12 +87,13 @@ AXPLFormAppTest >> testExplicationDesChampsMasquesDonneLeNiveauRequis [
 
 { #category : 'tests' }
 AXPLFormAppTest >> testHauteurSouhaiteeSuitLeNombreDeChamps [
+    "Estimation, avant la mesure sur la fenêtre ouverte : une ligne tous
+    les 40 pixels, le bouton des champs masqués, le reste de la fenêtre."
     self assert: (app desiredHeightFor: 5 hiddenButtonShown: true)
         < (app desiredHeightFor: 11 hiddenButtonShown: true).
-    "283 mesurés sur une vraie fenêtre depuis que les boutons et le niveau
-    sont dans la barre d'outils, + la barre de menus et la barre
-    d'outils."
-    self assert: (app desiredHeightFor: 5 hiddenButtonShown: true) equals: 283 + AXPLFormApp menuBarHeight.
+    self
+        assert: (app desiredHeightFor: 5 hiddenButtonShown: true)
+        equals: 5 * 40 - 10 + AXPLFormApp hiddenButtonHeight + AXPLFormApp windowChromeHeight.
     self assert: (app desiredHeightFor: 0 hiddenButtonShown: false) equals: 300.
 ]
 
@@ -121,29 +122,27 @@ AXPLFormAppTest >> testFenetreJamaisPlusHauteQueLEcran [
 
 { #category : 'tests' }
 AXPLFormAppTest >> testLaFenetreOuverteSAdapteAuNiveau [
-    "Régression : resizeWindowFor: appelait SpPresenter >> extent:, qui ne
-    fait que mémoriser une valeur — la fenêtre ouverte gardait la même
-    taille en Simple, Base et Expert. Ce test ouvre une vraie fenêtre et
-    vérifie, à chaque niveau, que sa hauteur réelle est celle attendue :
-    la hauteur calculée pour ses champs, plafonnée à l'écran. Il ne
-    suppose pas de taille d'écran (celui de la CI fait 240@120)."
-    | window framework |
-    framework := AXPLFramework for: client.
+    "La hauteur des lignes dépend de l'ordinateur : la fenêtre est
+    ajustée sur le formulaire MESURÉ. À chaque niveau, il reste une marge
+    d'environ 16 pixels sous le dernier élément (dernier champ ou bouton
+    des champs masqués), ni plus, ni moins, et rien n'est coupé."
+    | window worldExtent |
+    worldExtent := self currentWorld extent.
+    self currentWorld extent: (worldExtent max: 1600 @ 1000).
     window := app open.
     [ AXPLFormBuilder levels do: [ :lvl |
-            | expected actual |
+            | last margin |
             app levelDropList selectItem: lvl.
-            app updateInterface.
-            expected := (app
-                desiredHeightFor: (framework visibleFieldsAt: lvl) size
-                hiddenButtonShown: (framework hiddenFieldsAt: lvl) notEmpty)
-                    min: app maxWindowHeight.
-            actual := window adapter widget height.
+            self currentWorld doOneCycle.
+            last := app formContainer layout presenters last adapter widget bounds bottom
+                max: app formPresenter layout presenters last adapter widget bounds bottom.
+            margin := window adapter widget bounds bottom - last.
             self
-                assert: actual = expected
-                description: lvl asString , ' : hauteur ' , actual printString , ', attendu '
-                    , expected printString , ' (écran ' , app currentWorld extent printString , ')' ] ]
-        ensure: [ window close ].
+                assert: (margin between: 8 and: 24)
+                description: lvl asString , ' : marge sous le dernier élément ' , margin printString ] ]
+        ensure: [
+            window close.
+            self currentWorld extent: worldExtent ]
 ]
 
 { #category : 'tests' }

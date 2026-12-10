@@ -49,7 +49,40 @@ Class {
 AXPLFormApp class >> neutralHeight [
     "Écran neutre : barre de titre, ligne des menus et du niveau, et le
     message, sans formulaire — mesuré sur une vraie fenêtre."
-    ^ 60 + self menuBarHeight
+    ^ 68 + self menuBarHeight
+]
+
+{ #category : 'accessing' }
+AXPLFormApp class >> rowPitch [
+    "Une ligne du formulaire tous les 40 pixels : zone de saisie de 30
+    pixels et 10 d'espace (normes courantes : 32 à 40)."
+    ^ 40
+]
+
+{ #category : 'accessing' }
+AXPLFormApp class >> rowSpacing [
+    "L'espace entre deux lignes du formulaire (AXPLSpecFormBuilder)."
+    ^ 10
+]
+
+{ #category : 'accessing' }
+AXPLFormApp class >> margin [
+    "La marge intérieure de la fenêtre (normes courantes : 12 à 16)."
+    ^ 16
+]
+
+{ #category : 'accessing' }
+AXPLFormApp class >> hiddenButtonHeight [
+    "Le bouton « champs masqués » sous le formulaire, et l'espace au-dessus."
+    ^ 36
+]
+
+{ #category : 'accessing' }
+AXPLFormApp class >> windowChromeHeight [
+    "Tout ce qui n'est pas le formulaire : barre de titre, ligne des menus
+    et du niveau, espacements et marges, dont 16 pixels sous le dernier
+    champ — mesuré sur une vraie fenêtre (AXPLFormAppTest)."
+    ^ 119
 ]
 
 { #category : 'accessing' }
@@ -93,7 +126,7 @@ AXPLFormApp >> defaultLayout [
     efface son choix (verifyInitialStatus)."
     ^ SpBoxLayout newTopToBottom
         spacing: 8;
-        borderWidth: 12;
+        borderWidth: self class margin;
         add: (SpBoxLayout newLeftToRight
                 spacing: 8;
                 add: (SpBoxLayout newTopToBottom add: menuContainer; yourself);
@@ -194,13 +227,12 @@ AXPLFormApp >> levelDropList: anObject [
 
 { #category : 'layout' }
 AXPLFormApp >> formHeightFor: aFieldCount [
-	"Hauteur du formulaire Spec-Form : 33 pixels par ligne (champ + espace
-	entre les lignes de la grille, cf. AXPLSpecFormBuilder >> visitContainer:),
-	la même règle que desiredHeightFor:hiddenButtonShown:, plus 10 : la
-	ligne de la date (champ et bouton calendrier) est un peu plus haute —
-	sans cette marge, le dernier champ était coupé au-dessus du bouton des
-	champs masqués (constaté en Base sur une vraie fenêtre)."
-	^ aFieldCount * 33 + 10
+	"Hauteur du formulaire Spec-Form : une ligne tous les rowPitch pixels
+	(zone de saisie de 30 pixels et 10 d'espace, cf. AXPLSpecFormBuilder
+	>> visitContainer:). La grille répartit cette hauteur entre ses
+	lignes : elle impose la taille des zones de saisie, quelle que soit
+	leur taille naturelle."
+	^ aFieldCount * self class rowPitch - self class rowSpacing
 ]
 
 { #category : 'accessing' }
@@ -868,9 +900,10 @@ AXPLFormApp >> desiredHeightFor: visibleFieldCount hiddenButtonShown: hasHiddenB
     boutons et le niveau sont dans la barre d'outils, comptée dans
     menuBarHeight) — mesurés sur une vraie fenêtre. L'ancienne
     estimation (41 et 270) laissait un grand vide sous les champs."
-    | rowCount |
-    rowCount := visibleFieldCount + (hasHiddenButton ifTrue: [ 1 ] ifFalse: [ 0 ]).
-    ^ (rowCount * 33) + 85 + self class menuBarHeight max: 300
+    ^ (self formHeightFor: visibleFieldCount)
+        + (hasHiddenButton ifTrue: [ self class hiddenButtonHeight ] ifFalse: [ 0 ])
+        + self class windowChromeHeight
+        max: 300
 ]
 
 { #category : 'layout' }
@@ -885,7 +918,7 @@ AXPLFormApp >> maxWindowHeight [
 
 { #category : 'updating' }
 AXPLFormApp >> updateInterface [
-    | level context visibleDescs hidden newLayout |
+    | level context visibleDescs hidden |
     targetObject ifNil: [ ^ self ].
     level := levelDropList selectedItem.
     level ifNil: [ ^ self showNeutralState ].
@@ -917,20 +950,7 @@ AXPLFormApp >> updateInterface [
     ne recevait que sa hauteur « naturelle », celle d'UNE ligne de la
     grille — seul le premier champ (Nom) était visible. Constaté dans une
     vraie image."
-    newLayout := SpBoxLayout newVertical
-        spacing: 8;
-        add: formPresenter height: (self formHeightFor: visibleDescs size);
-        yourself.
-
-    "② Champs masqués avec explication (X) — un seul bouton groupé plutôt
-    qu'un par champ, pour ne pas noyer les champs visibles."
     hidden := framework hiddenFieldsIn: context.
-    hidden notEmpty ifTrue: [
-        newLayout add: (self newButton
-            icon: (self iconNamed: #help);
-            label: hidden size printString , ' champ(s) masqué(s) dans ce contexte — pourquoi ?';
-            action: [ self showHiddenFieldsExplanation: hidden ])
-            expand: false ].
 
     "On remplace la zone sous la liste des niveaux (bodyContainer layout:,
     un ObservableSlot que Spec2 reconstruit seul) au lieu d'appeler
@@ -947,11 +967,63 @@ AXPLFormApp >> updateInterface [
     partant de l'écran neutre (la fenêtre y grandit au lieu de rétrécir)."
     self resizeWindowFor: visibleDescs size hiddenButtonShown: hidden notEmpty.
     formContainer := self newPresenter.
-    formContainer layout: newLayout.
+    formContainer layout: (self formLayoutHeight: (self formHeightFor: visibleDescs size) hidden: hidden).
     bodyContainer layout: (self formBodyLayoutScrollable:
         (self desiredHeightFor: visibleDescs size hiddenButtonShown: hidden notEmpty)
             > self maxWindowHeight).
+    self fitWindowToForm: hidden.
     self refreshMenuBar.
+]
+
+{ #category : 'layout' }
+AXPLFormApp >> formLayoutHeight: aFormHeight hidden: hiddenDescriptions [
+    "Le formulaire, d'une hauteur fixe (sans quoi Spec ne lui donne que
+    celle d'UNE ligne de la grille), puis le bouton des champs masqués."
+    | layout |
+    layout := SpBoxLayout newVertical
+        spacing: 8;
+        add: formPresenter
+            withConstraints: [ :c | c height: aFormHeight; expand: false ];
+        yourself.
+    "② Champs masqués avec explication (X) — un seul bouton groupé plutôt
+    qu'un par champ, pour ne pas noyer les champs visibles."
+    hiddenDescriptions notEmpty ifTrue: [
+        layout add: (self newButton
+            icon: (self iconNamed: #help);
+            label: hiddenDescriptions size printString , ' champ(s) masqué(s) dans ce contexte — pourquoi ?';
+            action: [ self showHiddenFieldsExplanation: hiddenDescriptions ])
+            expand: false ].
+    ^ layout
+]
+
+{ #category : 'layout' }
+AXPLFormApp >> fitWindowToForm: hiddenDescriptions [
+    "La taille des lignes dépend de l'ordinateur (police, thème) : 24
+    pixels ici, 30 sur d'autres. Le formulaire est d'abord construit avec
+    une hauteur généreuse ; on MESURE ensuite où finit sa dernière ligne,
+    puis le formulaire et la fenêtre prennent exactement cette hauteur,
+    avec une marge de margin pixels sous le dernier élément."
+    | win form top bottom measured buttonPart below height |
+    (self window notNil and: [ self window isOpen ]) ifFalse: [ ^ self ].
+    (formPresenter notNil and: [ formPresenter adapter notNil ]) ifFalse: [ ^ self ].
+    win := self window adapter widget.
+    win fullBounds.
+    form := formPresenter adapter widget.
+    top := form top.
+    bottom := formPresenter layout presenters
+        inject: top
+        into: [ :max :each |
+            each adapter
+                ifNil: [ max ]
+                ifNotNil: [ :adapter | max max: adapter widget bounds bottom ] ].
+    measured := bottom - top + 2.
+    buttonPart := hiddenDescriptions isEmpty
+        ifTrue: [ 0 ]
+        ifFalse: [ formContainer layout presenters last adapter widget height + 8 ].
+    below := win bounds bottom - bodyContainer adapter widget bounds bottom.
+    height := (top - win top) + measured + buttonPart + below.
+    formContainer layout: (self formLayoutHeight: measured hidden: hiddenDescriptions).
+    self window resize: self class windowWidth @ (height min: self maxWindowHeight)
 ]
 
 { #category : 'updating' }
