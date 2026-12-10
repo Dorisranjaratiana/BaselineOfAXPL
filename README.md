@@ -6,7 +6,7 @@ AXΨL crée des formulaires à partir des descriptions [SimpleRene](https://gith
 - explique chacun de ses champs ;
 - peut être modifié pendant que l'application tourne (menu **Ψ**).
 
-Le projet est entièrement en Pharo, sans partie web.
+Le projet est entièrement en Pharo.
 
 ## Chargement (Pharo 13)
 
