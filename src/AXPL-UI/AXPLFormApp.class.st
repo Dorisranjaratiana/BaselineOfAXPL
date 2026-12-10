@@ -48,16 +48,19 @@ Class {
 
 { #category : 'accessing' }
 AXPLFormApp class >> neutralHeight [
-    "Écran neutre : barre de titre, ligne des menus et du niveau, et le
-    message, sans formulaire — mesuré sur une vraie fenêtre."
+    "Écran de départ, avant le choix d'un niveau : barre de titre, ligne
+    des menus et du niveau, et « Choisissez un niveau. » — mesuré sur une
+    vraie fenêtre."
     ^ 68 + self menuBarHeight
 ]
 
 { #category : 'accessing' }
 AXPLFormApp class >> rowPitch [
-    "Une ligne du formulaire tous les 40 pixels : zone de saisie de 30
-    pixels et 10 d'espace (normes courantes : 32 à 40)."
-    ^ 40
+    "Estimation d'une ligne du formulaire, avant la mesure : une zone de
+    saisie fait la hauteur de la police + 7 pixels (24 avec la police de
+    17 pixels de Pharo ; environ 30 avec une police plus grande), puis
+    rowSpacing d'espace. La fenêtre est ensuite ajustée sur la mesure."
+    ^ StandardFonts defaultFont height + 7 + self rowSpacing
 ]
 
 { #category : 'accessing' }
@@ -118,7 +121,7 @@ AXPLFormApp class >> openOn: anAXPLFramework level: aLevel [
 
 { #category : 'accessing' }
 AXPLFormApp class >> neutralMessage [
-    ^ 'Choisissez un niveau dans la liste en haut à droite pour afficher le formulaire.'
+    ^ 'Choisissez un niveau.'
 ]
 
 { #category : 'layout' }

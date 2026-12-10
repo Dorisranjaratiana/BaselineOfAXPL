@@ -88,12 +88,13 @@ AXPLFormAppTest >> testExplicationDesChampsMasquesDonneLeNiveauRequis [
 { #category : 'tests' }
 AXPLFormAppTest >> testHauteurSouhaiteeSuitLeNombreDeChamps [
     "Estimation, avant la mesure sur la fenêtre ouverte : une ligne tous
-    les 40 pixels, le bouton des champs masqués, le reste de la fenêtre."
+    les rowPitch pixels, le bouton des champs masqués, le reste de la
+    fenêtre."
     self assert: (app desiredHeightFor: 5 hiddenButtonShown: true)
         < (app desiredHeightFor: 11 hiddenButtonShown: true).
     self
         assert: (app desiredHeightFor: 5 hiddenButtonShown: true)
-        equals: 5 * 40 - 10 + AXPLFormApp hiddenButtonHeight + AXPLFormApp windowChromeHeight.
+        equals: 5 * AXPLFormApp rowPitch - AXPLFormApp rowSpacing + AXPLFormApp hiddenButtonHeight + AXPLFormApp windowChromeHeight.
     self assert: (app desiredHeightFor: 0 hiddenButtonShown: false) equals: 300.
 ]
 
