@@ -60,11 +60,7 @@ AXPLFramework >> targetObject [
 { #category : 'accessing' }
 AXPLFramework >> targetObject: anObject [
 	targetObject := anObject.
-	"Une classe décrite (descriptionForAXPL côté classe) ou un AXPLRecord,
-	dont le domaine est décrit en données (AXPLDomain)."
-	metaContainer := (anObject respondsTo: #axplDomain)
-		ifTrue: [ anObject axplDomain descriptionForAXPL ]
-		ifFalse: [ anObject class descriptionForAXPL ].
+	metaContainer := anObject class descriptionForAXPL.
 	psiEngine := AXPLReflexivityEngine new
 		metaContainer: metaContainer;
 		yourself
@@ -105,25 +101,6 @@ AXPLFramework class >> formatVersion [
 AXPLFramework class >> fromStonString: aString [
 	"💾 Reconstruit une façade (objet + formulaire modifié par Ψ) depuis
 	une sauvegarde produite par #stonString."
-	^ self fromStonString: aString domains: nil
-]
-
-{ #category : 'persistence' }
-AXPLFramework class >> domainOf: data in: aDictionaryOrNil [
-	"Le domaine d'un dossier AXPLRecord : sa version actuelle (id ->
-	AXPLDomain) s'il existe encore, sinon celle enregistrée dans le dossier."
-	| saved |
-	saved := AXPLDomain fromDictionary: (data
-		at: #domain
-		ifAbsent: [ Error signal: 'Ce dossier ne dit pas de quel domaine il est.' ]).
-	aDictionaryOrNil ifNil: [ ^ saved ].
-	^ aDictionaryOrNil at: saved id ifAbsent: [ saved ]
-]
-
-{ #category : 'persistence' }
-AXPLFramework class >> fromStonString: aString domains: aDictionaryOrNil [
-	"Comme fromStonString:, et un dossier dont le domaine est décrit en
-	données (AXPLRecord) prend la version actuelle de ce domaine."
 	| data class framework |
 	data := [ STON fromString: aString ]
 		on: Error
@@ -134,22 +111,6 @@ AXPLFramework class >> fromStonString: aString domains: aDictionaryOrNil [
 		ifFalse: [ Error signal: 'Version de sauvegarde non prise en charge : '
 			, (data at: #version ifAbsent: [ nil ]) printString ].
 	class := Smalltalk globals at: (data at: #class) asSymbol ifAbsent: [ nil ].
-	class == AXPLRecord ifTrue: [
-		| domain saved values |
-		domain := self domainOf: data in: aDictionaryOrNil.
-		"M04 : un champ renommé (même identifiant technique) garde sa valeur."
-		saved := [ AXPLDomain fromDictionary: (data at: #domain) ] on: Error do: [ nil ].
-		(saved notNil and: [ saved ~~ domain ]) ifTrue: [
-			| renames |
-			renames := saved renamesTo: domain.
-			renames isEmpty ifFalse: [
-				values := Dictionary new.
-				(data at: #values) keysAndValuesDo: [ :label :value |
-					values at: (renames at: label ifAbsent: [ label ]) put: value ].
-				data at: #values put: values ] ].
-		framework := self for: (AXPLRecord domain: domain).
-		framework restoreFrom: data.
-		^ framework ].
 	(class isClass and: [ class respondsTo: #descriptionForAXPL ])
 		ifFalse: [ Error signal: 'Classe inconnue ou sans descriptionForAXPL : '
 			, (data at: #class) printString ].
@@ -161,11 +122,6 @@ AXPLFramework class >> fromStonString: aString domains: aDictionaryOrNil [
 { #category : 'persistence' }
 AXPLFramework class >> loadFrom: aFileReference [
 	^ self fromStonString: aFileReference asFileReference contents
-]
-
-{ #category : 'persistence' }
-AXPLFramework class >> loadFrom: aFileReference domains: aDictionaryOrNil [
-	^ self fromStonString: aFileReference asFileReference contents domains: aDictionaryOrNil
 ]
 
 { #category : 'persistence' }
@@ -196,46 +152,21 @@ AXPLFramework >> savedValues [
 	| values |
 	values := Dictionary new.
 	metaContainer children do: [ :desc |
-		"Ni mot de passe en clair, ni valeur calculée (elle se recalcule)."
-		((desc isKindOf: SRPasswordDescription) or: [ desc isKindOf: AXPLComputedDescription ]) ifFalse: [
+		(desc isKindOf: SRPasswordDescription) ifFalse: [
 			(desc read: targetObject) ifNotNil: [ :value | values at: desc label put: value ] ] ].
 	^ values
 ]
 
 { #category : 'persistence' }
 AXPLFramework >> snapshot [
-	"Un dossier d'un domaine décrit en données emporte aussi la description
-	de son domaine : il se relit même si le domaine a disparu."
-	| snapshot |
-	snapshot := Dictionary new
+	^ Dictionary new
 		at: #format put: 'AXPL';
 		at: #version put: self class formatVersion;
 		at: #class put: targetObject class name;
 		at: #values put: self savedValues;
 		at: #psi put: psiEngine changes;
 		at: #trace put: (psiEngine traceLog collect: [ :each | { each key. each value } ]) asArray;
-		yourself.
-	(targetObject respondsTo: #axplDomain) ifTrue: [
-		snapshot at: #domain put: targetObject axplDomain asDictionary ].
-	^ snapshot
-]
-
-{ #category : 'accessing' }
-AXPLFramework >> modelName [
-	"Le modèle de ce formulaire : le nom de la classe décrite, ou
-	l'identifiant du domaine décrit en données."
-	^ (targetObject respondsTo: #axplDomain)
-		ifTrue: [ targetObject axplDomain id ]
-		ifFalse: [ targetObject class name asString ]
-]
-
-{ #category : 'building' }
-AXPLFramework >> emptyCopy [
-	"Un formulaire neuf du même modèle, sans valeurs ni modifications Ψ
-	(Réinitialiser)."
-	^ self class for: ((targetObject respondsTo: #axplDomain)
-		ifTrue: [ AXPLRecord domain: targetObject axplDomain ]
-		ifFalse: [ targetObject class new ])
+		yourself
 ]
 
 { #category : 'persistence' }

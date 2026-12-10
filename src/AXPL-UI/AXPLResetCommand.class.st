@@ -9,6 +9,11 @@ Class {
 	#tag : 'Commands'
 }
 
+{ #category : 'accessing' }
+AXPLResetCommand class >> defaultIconName [
+	^ #smallCancel
+]
+
 { #category : 'testing' }
 AXPLResetCommand >> canBeExecuted [
 	^ self app notNil

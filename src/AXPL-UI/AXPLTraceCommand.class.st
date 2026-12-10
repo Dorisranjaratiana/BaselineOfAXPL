@@ -9,6 +9,17 @@ Class {
 	#tag : 'Commands'
 }
 
+{ #category : 'accessing' }
+AXPLTraceCommand class >> defaultIconName [
+	^ #smallInfo
+]
+
+{ #category : 'accessing' }
+AXPLTraceCommand class >> defaultShortcutKey [
+	"Ctrl+Maj+T (Cmd+Maj+T sur Mac)"
+	^ $t meta shift
+]
+
 { #category : 'testing' }
 AXPLTraceCommand >> canBeExecuted [
 	^ self isPsiAvailable

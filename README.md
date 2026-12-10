@@ -1,8 +1,8 @@
 # Framework AXΨL — Pilotage adaptatif des interfaces
 
-Framework Low-Code pour le pilotage natif des interfaces adaptatives, **100 % Pharo** : les formulaires sont décrits avec [SimpleRene](https://github.com/pharo-contributions/SimpleRene), dessinés par [Spec-Form](https://github.com/pharo-spec/Spec-Form) dans une fenêtre Spec2, s'adaptent au niveau de l'utilisateur, expliquent chaque champ et se modifient pendant que l'application tourne (réflexivité Ψ).
+Framework Low-Code pour le pilotage natif des interfaces adaptatives, **100 % Pharo** : les formulaires sont décrits avec [SimpleRene](https://github.com/pharo-contributions/SimpleRene), dessinés par [Spec-Form](https://github.com/pharo-spec/Spec-Form) dans une fenêtre Spec2, s'adaptent au niveau de l'utilisateur (trois interfaces : **Simple**, **Base**, **Expert**), expliquent chaque champ et se modifient pendant que l'application tourne (réflexivité Ψ).
 
-Cette version ne contient **pas de partie web** : seulement le framework, la fenêtre Pharo, les exemples, le scénario réflexif et les tests.
+Cette version ne contient **pas de partie web**.
 
 ## Ce que S. Ducasse a demandé
 
@@ -11,9 +11,9 @@ Cette version ne contient **pas de partie web** : seulement le framework, la fen
 | Réutiliser **SimpleRene** au lieu d'en réécrire une version | `BaselineOfAXPL` (dépendance épinglée sur un commit), `AXPL-Descriptions` (méthodes d'extension et propriétés de `SRDescription`, jamais de copie) | [Dépendance](#dépendance) |
 | Dessiner les formulaires avec **Spec-Form** | `AXPL-SpecForm` : `AXPLSpecFormPresenter` (sous-classe de `SFContainerPresenter`) dans la fenêtre `AXPLFormApp` | [Dépendance](#dépendance) |
 | **Objectif 2** — « créer une petite hiérarchie de contexte ; par exemple un contexte peut enlever les descriptions qui sont optionnelles » | `AXPLContext`, `AXPLLevelContext`, `AXPLRequiredOnlyContext`, `AXPLCompositeContext` ; case « Obligatoires seulement » dans la fenêtre | [Contextes](#contextes-objectif-2) |
-| **Objectif 3** — « créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) » | `AXPLCommand`, `AXPLFieldCommand` (Commander2) générées depuis chaque description ; barre de menus Dossier / Champs / Ψ construite par Spec | [Commandes et menus](#commandes-et-menus-objectif-3) |
+| **Objectif 3** — « créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) » | `AXPLCommand`, `AXPLFieldCommand` (Commander2) générées depuis chaque description ; barre de menus, clic droit sur chaque champ, boutons et menu Ψ construits par Spec avec ces commandes ; raccourcis clavier | [Commandes et menus](#commandes-et-menus-objectif-3) |
 
-Tout est vérifié par **212 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
+Tout est vérifié par **171 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
 
 ## Essayer
 
@@ -22,7 +22,7 @@ Tout est vérifié par **212 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lanc
 Chaque version publiée (onglet **Releases**) contient `AXPL-image.zip` : une image Pharo 13 où AXΨL est déjà chargé. Dézipper, ouvrir `AXPL.image` avec [Pharo Launcher](https://pharo.org/download) (*Import*) ou la VM Pharo 13, puis dans un Playground :
 
 ```st
-AXPLFormApp openOn: (AXPLFramework for: ClientHopital new) level: #simple.
+AXPLFormApp new targetObject: ClientHopital new; open.
 AXPLReflexiveScenario demo.
 ```
 
@@ -158,38 +158,42 @@ framework hiddenFieldsIn: AXPLContext requiredOnly.
 
 Chaque contexte dit **pourquoi** il masque un champ (②). Dans `AXPLFormApp`, la case **« Obligatoires seulement »** combine le niveau choisi et `AXPLRequiredOnlyContext` ; le bouton des champs masqués donne la raison de chaque masquage. Un nouveau contexte est une simple sous-classe d'`AXPLContext` : le framework n'a pas à changer.
 
-## Présentation de la fenêtre
-
-La fenêtre Pharo (`AXPLFormApp`) :
-
-- **barre d'outils** : le niveau en trois boutons *Simple / Base / Expert* (⑨), la case *Obligatoires seulement* (contexte, objectif 2), l'état du dossier ;
-- **formulaire par sections** : une carte par section (`section:` sur chaque description de `descriptionForAXPL` ; un champ sans section, créé par Ψ par exemple, va dans *Autres champs*), 3 colonnes, l'étiquette au-dessus du champ ; sous chaque section, les champs que le contexte masque et la raison (« Allergies, Diagnostic — visible à partir du niveau Expert ») ;
-- **② explications** : au niveau Simple, l'aide est écrite sous chaque champ ; à tous les niveaux elle est en infobulle, et le panneau de droite montre l'explication du champ sélectionné **aux trois niveaux**, le vôtre mis en avant ;
-- **panneau de droite** (`AXPLFieldInspectorPresenter`) : type, obligatoire, niveau requis, origine (déclaré ou créé par Ψ), puis les commandes du champ (les mêmes `AXPLFieldCommand` que le menu *Champs* ; celles de Ψ grisées hors Expert) et l'historique Ψ avec *Annuler la dernière* ;
-- **en bas** : l'état de la validation (une saisie refusée est écrite sous le champ et grise *Enregistrer*), *Réinitialiser*, *Enregistrer*, et la barre d'état (contexte, champs affichés et masqués).
-
-```st
-AXPLFormApp openOn: (AXPLFramework for: ClientHopital new) level: #expert.
-```
-
 ## Commandes et menus (objectif 3)
 
-Les actions de la fenêtre sont des **commandes** [Commander2](https://github.com/pharo-spec/Spec) (`CmCommand`), et **Spec construit la barre de menus avec elles** — comme proposé par S. Ducasse (« créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) ») :
+Les actions de la fenêtre sont des **commandes** [Commander2](https://github.com/pharo-spec/Spec) (`CmCommand`), et **Spec construit avec elles tout ce qui les montre** — comme proposé par S. Ducasse (« créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) ») :
 
 ```
 AXPLCommand                       contexte = la fenêtre AXPLFormApp
- ├─ Ouvrir…, Enregistrer, Réinitialiser                     menu Dossier
- ├─ Créer un champ…, Annuler la dernière modification Ψ, Trace Ψ   menu Ψ
- └─ AXPLFieldCommand              générées depuis chaque description (menu Champs ▸ <champ>)
-     ├─ Pourquoi ce champ ?            ② type, obligatoire, niveau requis, origine, explication
+ ├─ Ouvrir… (Ctrl+Maj+O), Enregistrer (Ctrl+Maj+S), Réinitialiser          menu Dossier
+ ├─ Créer un champ… (Ctrl+Maj+N), Annuler la dernière modification Ψ (Ctrl+Maj+U),
+ │  Trace Ψ (Ctrl+Maj+T)                                                    menu Ψ
+ └─ AXPLFieldCommand              générées depuis chaque description
+     ├─ Pourquoi ce champ ? (Ctrl+Maj+P)   ② type, obligatoire, niveau requis, origine, explication
      ├─ Renommer… (Ψ)   Changer le niveau… (Ψ)   Modifier l'explication… (Ψ)   Supprimer (Ψ)
+     ├─ Rendre obligatoire / Rendre facultatif (Ψ)   selon l'état du champ ; pas pour une case à cocher
+     └─ Modifier les options… (Ψ)                    seulement pour un champ à choix
 ```
+
+**1. Des commandes créées depuis les descriptions, et qui en dépendent.** `AXPLFieldCommand commandsFor: uneDescription` crée une commande de chaque sorte qui s'applique à cette description (`appliesTo:`) : un champ à choix a *Modifier les options…*, un champ obligatoire a *Rendre facultatif*, un champ facultatif *Rendre obligatoire*, une case à cocher n'a ni l'un ni l'autre.
 
 ```st
-AXPLFieldCommand commandsFor: (framework psiEngine readDescription: 'Nom').    "une commande de chaque sorte"
+AXPLFieldCommand commandsFor: (framework psiEngine readDescription: 'Sexe').
 ```
 
-Le menu **Champs** a un sous-menu par champ affiché (il suit le niveau, le contexte et les modifications Ψ) ; les commandes Ψ ne sont exécutables qu'au niveau le plus privilégié. Ajouter une commande à tous les champs = ajouter une sous-classe d'`AXPLFieldCommand`.
+**2. Les menus et les boutons construits par Spec avec ces commandes.** Une seule source pour chaque action, jamais de chemin codé à la main :
+
+| Où | Construit par Spec avec |
+|---|---|
+| Barre de menus *Dossier / Champs / Ψ* (le menu *Champs* a un sous-menu par champ affiché) | `asMenuBarPresenter` |
+| **Clic droit** sur le nom d'un champ ou dans sa zone de saisie : les commandes de ce champ | `actions:` |
+| Boutons *Ouvrir…*, *Réinitialiser*, *Trace Ψ*, *Enregistrer* (actifs seulement si la commande est exécutable) | `asButtonPresenter` |
+| Bouton **Ψ — Réflexivité** : les commandes Ψ, puis un sous-menu par champ | `asMenuPresenter` |
+
+**3. Des raccourcis clavier.** Chaque commande principale a un raccourci (`defaultShortcutKey`) ; Spec l'affiche dans les menus et l'installe dans la fenêtre (`actions:`). *Pourquoi ce champ ?* (Ctrl+Maj+P) agit sur le champ qui a le focus. Les raccourcis évitent ceux de Pharo (Ctrl+O ouvre des outils, Ctrl+S et Ctrl+Z servent dans les champs de texte) ; sur Mac, Cmd remplace Ctrl.
+
+**4. De nouvelles modifications Ψ pour ces commandes** : `setRequired:ofDescription:` et `setOptions:ofDescription:` sur le moteur Ψ — tracées, annulables et rejouées depuis une sauvegarde, comme les autres.
+
+Les commandes Ψ ne sont exécutables qu'au niveau le plus privilégié ; menus, clics droits, boutons et raccourcis suivent le niveau, le contexte et les modifications Ψ. Ajouter une commande à tous les champs = ajouter une sous-classe d'`AXPLFieldCommand`.
 
 ## Niveaux configurables
 
@@ -235,15 +239,7 @@ Toutes réelles, de SimpleRene, étendues par `AXPL-Descriptions` (jamais réimp
 - `SRSingleOptionDescription` — liste déroulante (requiert aussi `options: #('A' 'B' ...)`)
 - `SRPasswordDescription` — mot de passe : masqué dans la fenêtre, **jamais écrit** dans la sauvegarde ni dans l'export JSON
 
-Types spécialisés (étape D), sous-classes des descriptions SimpleRene :
-
-- `SRMemoDescription` — texte long (zone de plusieurs lignes)
-- `AXPLMoneyDescription` (< `SRNumberDescription`) — montant dans une devise (`AXPLCurrency`, l'Ariary par défaut, sans décimales)
-- `AXPLEmailDescription`, `AXPLPhoneDescription` (< `SRStringDescription`) — courriel, téléphone
-- `AXPLIdentifierDescription` — identifiant à masque (NIF, STAT, CIN…) : `0` un chiffre, `A` une lettre, `*` l'un ou l'autre ; la saisie est remise au format
-- `AXPLAttachmentDescription` — fichier (PDF ou image), image, ou signature ; la valeur est un `AXPLAttachment`
-
-Tout autre type SimpleRene (`SRTimeDescription`, `SRDateAndTimeDescription`, `SRMultipleOptionDescription`, `SRSymbolDescription`, relations, fichiers…) **lève une erreur explicite** au rendu (« Type de description non supporté par AXPL : … ») plutôt que de devenir un champ texte qui n'enregistrerait jamais rien. Pour en ajouter un : une méthode d'extension `acceptAXPLVisitor:` sur la classe SimpleRene, et la méthode `visitXxxDescription:` correspondante dans chaque visiteur.
+`SRMemoDescription` est affiché comme un texte d'une ligne. Tout autre type SimpleRene (`SRTimeDescription`, `SRDateAndTimeDescription`, `SRMultipleOptionDescription`, `SRSymbolDescription`, relations, fichiers…) **lève une erreur explicite** au rendu (« Type de description non supporté par AXPL : … ») plutôt que de devenir un champ texte qui n'enregistrerait jamais rien. Pour en ajouter un : une méthode d'extension `acceptAXPLVisitor:` sur la classe SimpleRene, et la méthode `visitXxxDescription:` correspondante dans chaque visiteur.
 
 Validation native de SimpleRene, transparente avec AXPL : `beRequired`, `bePositive`, `addCondition: [ :v | ... ] labelled: 'message'`.
 
@@ -294,7 +290,7 @@ Le framework intègre nativement quatre dimensions autour d'une méta-descriptio
 - `AXPL-UI` — Interface L (desktop, Spec2) : la fenêtre `AXPLFormApp`, dont le formulaire est dessiné par Spec-Form
 - `AXPL-Scenarios` — scénario réflexif exécutable (`AXPLReflexiveScenario`), au-dessus du framework et des exemples
 - `AXPL-Json` — Export JSON pur (aucune dépendance Spec2), pour d'autres outils
-- `AXPL-Tests` — suite de tests unitaires (①, Ψ, ⑦, contextes, commandes, généricité, extensions SimpleRene, façade, fenêtre)
+- `AXPL-Tests` — suite de tests unitaires (①, Ψ, ⑦, généricité, extensions SimpleRene, façade) — groupe `core`
 - `AXPL-SpecForm`, `AXPL-SpecForm-Tests` — adaptateur [Spec-Form](https://github.com/pharo-spec/Spec-Form) : formulaires AXΨL dessinés par Spec-Form (utilisé par `AXPL-UI`)
 
 Un chargement par défaut (`load.`) charge tout le projet (groupe `default` = `core`). Il n'y a **aucune partie web** : AXΨL est 100 % Pharo.
@@ -322,7 +318,6 @@ Avec Pharo 13, Spec-Form (dernier commit : novembre 2023) a quatre manques, que 
 ## Portage vers d'autres cibles
 
 `AXPLVisitor` (dans `AXPL-Core`) est le contrat abstrait de génération, indépendant de tout toolkit UI. `AXPL-UI` (Spec2, la fenêtre) et `AXPL-Json` (export JSON) en sont deux implémentations concrètes, chacune ne dépendant que d'`AXPL-Core` — jamais l'une de l'autre.
-
 
 ## Licence
 

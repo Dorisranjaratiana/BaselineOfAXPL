@@ -24,9 +24,8 @@ AXPLSpecFormTest >> setUp [
 
 { #category : 'private' }
 AXPLSpecFormTest >> widgetsOf: aPresenter [
-	"Les widgets de saisie du formulaire (dans l'ordre des champs)."
-	^ aPresenter description children
-		collect: [ :each | aPresenter widgetFor: each label ]
+	"La grille alterne label (SpLabelPresenter) et widget."
+	^ aPresenter layout presenters reject: [ :each | each isKindOf: SpLabelPresenter ]
 ]
 
 { #category : 'tests' }
@@ -35,19 +34,18 @@ AXPLSpecFormTest >> testUnLabelEtUnWidgetParChampVisible [
 		| presenter |
 		presenter := framework specFormPresenterAt: lvl.
 		self
-			assert: presenter fieldCount
-			equals: (framework visibleFieldsAt: lvl) size.
-		(framework visibleFieldsAt: lvl) do: [ :d |
-			self assert: (presenter labelFor: d label) notNil.
-			self assert: (presenter widgetFor: d label) notNil ] ]
+			assert: presenter layout presenters size
+			equals: 2 * (framework visibleFieldsAt: lvl) size ]
 ]
 
 { #category : 'tests' }
 AXPLSpecFormTest >> testLesLabelsMarquentLesChampsRequis [
-	| presenter |
-	presenter := framework specFormPresenterAt: #simple.
-	self assert: (presenter labelFor: 'Nom') label equals: 'Nom *'.
-	self assert: (presenter labelFor: 'Urgent') label equals: 'Urgent'.
+	| labels |
+	labels := ((framework specFormPresenterAt: #simple) layout presenters
+		select: [ :each | each isKindOf: SpLabelPresenter ])
+			collect: [ :each | each label ].
+	self assert: (labels includes: 'Nom *').
+	self assert: (labels includes: 'Urgent').
 ]
 
 { #category : 'tests' }
@@ -58,8 +56,7 @@ AXPLSpecFormTest >> testLAideEstLExplicationDuNiveau [
 	#( #simple #expert ) do: [ :lvl |
 		| widgets |
 		widgets := self widgetsOf: (framework specFormPresenterAt: lvl).
-		self assert: (widgets anySatisfy: [ :w |
-			(w respondsTo: #help) and: [ w help = (nom commentFor: lvl) ] ]) ]
+		self assert: (widgets anySatisfy: [ :w | w help = (nom commentFor: lvl) ]) ]
 ]
 
 { #category : 'tests' }
@@ -73,17 +70,13 @@ AXPLSpecFormTest >> testLeChampDateEstAffiche [
 { #category : 'tests' }
 AXPLSpecFormTest >> testUnChampCreeParPsiApparait [
 	| avant |
-	avant := (framework specFormPresenterAt: #simple) fieldCount.
+	avant := (framework specFormPresenterAt: #simple) layout presenters size.
 	framework psiEngine
 		createField: 'Note interne'
 		type: SRStringDescription
 		level: #simple
 		explanation: 'Remarque libre.'.
-	self assert: (framework specFormPresenterAt: #simple) fieldCount equals: avant + 1.
-	"Sans section déclarée, il va dans « Autres champs », en dernier."
-	self
-		assert: (framework specFormPresenterAt: #simple) sections last fields first label
-		equals: 'Note interne'.
+	self assert: (framework specFormPresenterAt: #simple) layout presenters size equals: avant + 2.
 ]
 
 { #category : 'tests' }
@@ -165,70 +158,4 @@ AXPLSpecFormTest >> testLeLabelSignaleUneSaisieRefusee [
 	(presenter widgetFor: 'Âge') number: 30.
 	self assert: (presenter labelFor: 'Âge') help equals: (age commentFor: #simple).
 	self assert: (presenter labelFor: 'Âge') label equals: 'Âge *'.
-]
-
-{ #category : 'tests - sections' }
-AXPLSpecFormTest >> testLesChampsSontRangesParSections [
-	"Une carte par section déclarée dans descriptionForAXPL (section:),
-	dans l'ordre du formulaire."
-	| presenter |
-	presenter := framework specFormPresenterAt: #expert.
-	self
-		assert: (presenter sections collect: [ :each | each title ]) asArray
-		equals: #( 'Identité' 'État clinique & urgence' 'Suivi hospitalier' 'Administratif & contact' ).
-	self assert: presenter sectionTitles asArray equals: (presenter sections collect: [ :each | each title ]) asArray.
-	self
-		assert: (presenter sections first fields collect: [ :each | each label ]) asArray
-		equals: #( 'Nom' 'Prénom' 'Âge' 'Sexe' ).
-	self assert: (presenter sections first rows collect: [ :each | each size ]) asArray equals: #( 3 1 ).
-]
-
-{ #category : 'tests - sections' }
-AXPLSpecFormTest >> testChaqueSectionDitCeQueLeContexteMasque [
-	"Objectif 2 : sous chaque section, les champs masqués et la raison."
-	| presenter clinique |
-	presenter := AXPLSpecFormPresenter
-		on: framework
-		context: (AXPLContext level: #simple)
-		owner: nil
-		validationHandler: nil.
-	clinique := presenter sections detect: [ :each | each title = 'État clinique & urgence' ].
-	self assert: (clinique fields collect: [ :each | each label ]) asArray equals: #( 'Urgent' ).
-	self assert: clinique countText equals: '1 sur 5'.
-	self
-		assert: clinique hiddenNotes asArray
-		equals: #( 'Allergies, Diagnostic, Traitement, Antécédents — visible à partir du niveau Expert' ).
-	"Une section entièrement masquée reste annoncée."
-	self assert: ((presenter sections detect: [ :each | each title = 'Suivi hospitalier' ]) fields isEmpty).
-]
-
-{ #category : 'tests - sections' }
-AXPLSpecFormTest >> testLAideEstEcriteSousLeChampAuNiveauSimple [
-	"Au niveau le plus simple, l'explication est écrite sous le champ ;
-	aux autres niveaux elle reste en infobulle."
-	| nom simple |
-	nom := framework psiEngine readDescription: 'Nom'.
-	simple := framework specFormPresenterAt: #simple.
-	self assert: (simple helpFor: 'Nom') label equals: (nom commentFor: #simple).
-	self assert: ((framework specFormPresenterAt: #expert) helpFor: 'Nom') isNil.
-	(simple widgetFor: 'Âge') number: -5.
-	self assert: ((simple helpFor: 'Âge') label beginsWith: '⚠').
-]
-
-{ #category : 'tests - sections' }
-AXPLSpecFormTest >> testLaHauteurSuitLesSections [
-	"La hauteur est explicite : plus de champs, plus haut."
-	self
-		assert: (framework specFormPresenterAt: #expert) preferredHeight
-		> (AXPLSpecFormPresenter on: framework context: AXPLContext requiredOnly owner: nil validationHandler: nil) preferredHeight
-]
-
-{ #category : 'tests - sections' }
-AXPLSpecFormTest >> testSelectionnerUnChamp [
-	| presenter selected nom |
-	presenter := framework specFormPresenterAt: #base.
-	presenter whenFieldSelectedDo: [ :desc | selected := desc ].
-	nom := framework psiEngine readDescription: 'Nom'.
-	presenter notifyFieldSelected: nom.
-	self assert: selected identicalTo: nom.
 ]

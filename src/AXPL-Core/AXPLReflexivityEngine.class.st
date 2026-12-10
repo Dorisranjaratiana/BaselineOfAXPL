@@ -20,6 +20,8 @@ INTERCESSION ④⑤⑥⑨ — modifier le méta-modèle à l'exécution
   removeField:                                         ⑥ retirer un champ
   relabelDescription:to:                               ④ renommer (les explications sont gardées)
   setLevel:ofDescription:                              ⑨ changer le niveau qui voit le champ
+  setRequired:ofDescription:                           rendre un champ obligatoire ou facultatif
+  setOptions:ofDescription:                            changer les options d'un champ à choix
   updateExplanation:forLevel:with: / updateExplanation:with:   ⑤② changer l'explication
 Garanties : niveau inconnu refusé, label en double refusé, champ inconnu
 sans effet ; un champ créé n'a pas de variable d'instance, sa valeur vit
@@ -228,6 +230,45 @@ AXPLReflexivityEngine >> setLevel: aNewLevel ofDescription: aLabel [
         as: (Dictionary new at: #op put: #level; at: #label put: aLabel; at: #level put: aNewLevel; yourself).
 ]
 
+{ #category : 'intercession' }
+AXPLReflexivityEngine >> setRequired: aBoolean ofDescription: aLabel [
+    "Rend un champ obligatoire (true) ou facultatif (false) — la règle
+    beRequired de SimpleRene, lue par la validation et par le contexte
+    AXPLRequiredOnlyContext. Champ inconnu ou déjà dans cet état : sans
+    effet ; sinon tracé, annulable et rejoué depuis une sauvegarde."
+    | desc oldValue |
+    desc := self readDescription: aLabel.
+    desc ifNil: [ ^ self ].
+    oldValue := desc isRequired.
+    oldValue = aBoolean ifTrue: [ ^ self ].
+    desc required: aBoolean.
+    self
+        record: (aBoolean ifTrue: [ 'Obligatoire : ' ] ifFalse: [ 'Facultatif : ' ]) , aLabel
+        undo: [ desc required: oldValue ]
+        as: (Dictionary new at: #op put: #required; at: #label put: aLabel; at: #required put: aBoolean; yourself)
+]
+
+{ #category : 'intercession' }
+AXPLReflexivityEngine >> setOptions: aCollection ofDescription: aLabel [
+    "Remplace les options d'un champ à choix (SROptionDescription de
+    SimpleRene). Refusé pour un autre type de champ ou une liste vide ;
+    champ inconnu sans effet ; tracé, annulable et rejoué."
+    | desc options oldOptions |
+    desc := self readDescription: aLabel.
+    desc ifNil: [ ^ self ].
+    (desc isKindOf: SROptionDescription) ifFalse: [
+        Error signal: 'Le champ « ' , aLabel , ' » n''est pas un champ à choix.' ].
+    options := aCollection asArray.
+    options isEmpty ifTrue: [
+        Error signal: 'Un champ à choix demande au moins une option.' ].
+    oldOptions := desc options copy.
+    desc options: options.
+    self
+        record: 'Options : ' , aLabel , ' → ' , (', ' join: options)
+        undo: [ desc options: oldOptions ]
+        as: (Dictionary new at: #op put: #options; at: #label put: aLabel; at: #options put: options copy; yourself)
+]
+
 { #category : 'history' }
 AXPLReflexivityEngine >> traceLog [
     ^ traceLog
@@ -279,9 +320,7 @@ AXPLReflexivityEngine >> record: aText undo: anUndoBlock as: aChange [
     "[t] + ↶ + 💾 : toute intercession passe par ici — trace horodatée,
     moyen de la défaire, et sa description en données pour la sauvegarde."
     traceLog add: (Association key: DateAndTime now value: aText).
-    undoLog add: { aText. anUndoBlock. aChange }.
-    "En direct : les pages ouvertes se mettent à jour (AXPLLive)."
-    AXPLLive changed: 'psi' text: aText
+    undoLog add: { aText. anUndoBlock. aChange }
 ]
 
 { #category : 'history' }
@@ -306,7 +345,6 @@ AXPLReflexivityEngine >> undoLast [
     change := undoLog removeLast.
     change second value.
     traceLog add: (Association key: DateAndTime now value: 'Annulation : ' , change first).
-    AXPLLive changed: 'psi' text: 'Annulation : ' , change first.
     ^ change first
 ]
 
@@ -321,9 +359,8 @@ AXPLReflexivityEngine >> changes [
 AXPLReflexivityEngine >> replayChanges: aCollection [
     "💾 Rejoue des intercessions sauvegardées par #changes, dans l'ordre,
     par les mêmes méthodes publiques — mêmes vérifications (niveau connu,
-    label libre), même trace, et elles restent annulables. Rien n'est
-    publié en direct : relire un dossier ne change rien pour personne."
-    AXPLLive silently: [ aCollection do: [ :each | self replayChange: each ] ]
+    label libre), même trace, et elles restent annulables."
+    aCollection do: [ :each | self replayChange: each ]
 ]
 
 { #category : 'persistence' }
@@ -334,6 +371,8 @@ AXPLReflexivityEngine >> replayChange: aChange [
     op = #remove ifTrue: [ ^ self removeField: (aChange at: #label) ].
     op = #relabel ifTrue: [ ^ self relabelDescription: (aChange at: #from) to: (aChange at: #to) ].
     op = #level ifTrue: [ ^ self setLevel: (aChange at: #level) ofDescription: (aChange at: #label) ].
+    op = #required ifTrue: [ ^ self setRequired: (aChange at: #required) ofDescription: (aChange at: #label) ].
+    op = #options ifTrue: [ ^ self setOptions: (aChange at: #options) ofDescription: (aChange at: #label) ].
     op = #explain ifTrue: [
         ^ (aChange at: #level)
             ifNil: [ self updateExplanation: (aChange at: #label) with: (aChange at: #text) ]

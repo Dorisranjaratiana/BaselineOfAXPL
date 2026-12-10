@@ -73,11 +73,11 @@ AXPLReflexiveScenarioTest >> testLaFenetreSOuvreSurLeFormulaireModifie [
     scenario runEpidemic.
     app := AXPLFormApp new.
     app framework: scenario framework.
-    app selectLevel: #simple.
+    app levelDropList selectItem: #simple.
     self assert: app targetObject identicalTo: scenario framework targetObject.
     self
-        assert: app displayedFieldCount
-        equals: (scenario framework visibleFieldsAt: #simple) size.
+        assert: app displayedRowCount
+        equals: (scenario framework visibleFieldsAt: #simple) size + 1.
 ]
 
 { #category : 'tests' }

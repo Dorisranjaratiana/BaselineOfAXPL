@@ -79,20 +79,6 @@ AXPLVisitor >> visitBooleanDescription: aDescription [
 ]
 
 { #category : 'visiting' }
-AXPLVisitor >> visitComputedDescription: aDescription [
-	"Un champ calculé (AXPLComputedDescription) : par défaut, comme un
-	texte (en lecture seule)."
-	^ self visitStringDescription: aDescription
-]
-
-{ #category : 'visiting' }
-AXPLVisitor >> visitTableDescription: aDescription [
-	"Un tableau de lignes (AXPLTableDescription) : par défaut, comme un
-	texte (en lecture seule)."
-	^ self visitStringDescription: aDescription
-]
-
-{ #category : 'visiting' }
 AXPLVisitor >> visitDateDescription: aDescription [
 	^ self subclassResponsibility
 ]
@@ -159,64 +145,4 @@ AXPLVisitor >> whenValidationChangedDo: aBlock [
 	"aBlock reçoit la description et le message d'erreur (nil si la
 	saisie est valide et a été écrite)."
 	validationHandler := aBlock
-]
-
-{ #category : 'visiting' }
-AXPLVisitor >> visitDateTimeDescription: aDescription [
-	"M04 : une date et une heure (texte AAAA-MM-JJTHH:MM) ; par défaut,
-	comme un texte."
-	^ self visitStringDescription: aDescription
-]
-
-{ #category : 'visiting' }
-AXPLVisitor >> visitMultipleChoiceDescription: aDescription [
-	"M04 : une liste multiple ; par défaut, comme un texte."
-	^ self visitStringDescription: aDescription
-]
-
-{ #category : 'visiting' }
-AXPLVisitor >> visitReferenceDescription: aDescription [
-	"Une référence à une fiche d'un autre document
-	(AXPLReferenceDescription) : par défaut, comme un texte (le nom de la
-	fiche citée)."
-	^ self visitStringDescription: aDescription
-]
-
-{ #category : 'visiting' }
-AXPLVisitor >> visitAttachmentDescription: aDescription [
-	"Une pièce jointe, une image ou une signature
-	(AXPLAttachmentDescription) : par défaut, comme un texte (en lecture
-	seule : son nom et sa taille)."
-	^ self visitStringDescription: aDescription
-]
-
-{ #category : 'visiting' }
-AXPLVisitor >> visitEmailDescription: aDescription [
-	"Un courriel (AXPLEmailDescription) : par défaut, comme un texte."
-	^ self visitStringDescription: aDescription
-]
-
-{ #category : 'visiting' }
-AXPLVisitor >> visitIdentifierDescription: aDescription [
-	"Un identifiant au format fixe (AXPLIdentifierDescription : NIF,
-	STAT…) : par défaut, comme un texte."
-	^ self visitStringDescription: aDescription
-]
-
-{ #category : 'visiting' }
-AXPLVisitor >> visitMemoDescription: aDescription [
-	"Un texte long (SRMemoDescription) : par défaut, comme un texte."
-	^ self visitStringDescription: aDescription
-]
-
-{ #category : 'visiting' }
-AXPLVisitor >> visitMoneyDescription: aDescription [
-	"Un montant (AXPLMoneyDescription) : par défaut, comme un nombre."
-	^ self visitNumberDescription: aDescription
-]
-
-{ #category : 'visiting' }
-AXPLVisitor >> visitPhoneDescription: aDescription [
-	"Un téléphone (AXPLPhoneDescription) : par défaut, comme un texte."
-	^ self visitStringDescription: aDescription
 ]

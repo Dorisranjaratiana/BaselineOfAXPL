@@ -81,27 +81,10 @@ SRDescription >> validationMessageFor: anObject [
 	conditions comme bePositive ou addCondition:labelled:), sinon le
 	message d'erreur de SimpleRene — pour l'afficher à l'utilisateur au
 	lieu de refuser la saisie en silence (isSatisfiedBy: ne dit que
-	true/false). Le message est traduit dans la langue de l'utilisateur
-	(AXPLMessages) : SimpleRene l'écrit en anglais. SimpleRene regroupe les
-	erreurs dans un SRMultipleErrors dont le texte n'est que le label du
-	champ : AXPLMessages >> textOf: lit les vraies raisons à l'intérieur."
+	true/false)."
 
 	[ self validate: anObject ]
 		on: SRValidationError
-		do: [ :err | ^ AXPLMessages textOf: err ].
+		do: [ :err | ^ err messageText ].
 	^ nil
-]
-
-{ #category : '*AXPL-Descriptions' }
-SRDescription >> section [
-	"La section du formulaire où ranger ce champ (Identité, Suivi…), ou
-	nil : le champ va alors dans « Autres champs » (cas d'un champ créé
-	par Ψ). Une propriété de la description, comme le niveau."
-
-	^ self propertyAt: #axplSection ifAbsent: [ nil ]
-]
-
-{ #category : '*AXPL-Descriptions' }
-SRDescription >> section: aStringOrNil [
-	self propertyAt: #axplSection putRemovingNil: aStringOrNil
 ]

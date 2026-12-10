@@ -9,6 +9,18 @@ Class {
 	#tag : 'Commands'
 }
 
+{ #category : 'accessing' }
+AXPLOpenDossierCommand class >> defaultIconName [
+	^ #open
+]
+
+{ #category : 'accessing' }
+AXPLOpenDossierCommand class >> defaultShortcutKey [
+	"Ctrl+Maj+O (Cmd+Maj+O sur Mac) : Ctrl+O seul est déjà pris par
+	Pharo (Ctrl+O puis W ouvre le Playground…)."
+	^ $o meta shift
+]
+
 { #category : 'testing' }
 AXPLOpenDossierCommand >> canBeExecuted [
 	^ self app notNil

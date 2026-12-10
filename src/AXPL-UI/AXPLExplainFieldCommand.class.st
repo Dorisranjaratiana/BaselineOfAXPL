@@ -12,8 +12,19 @@ Class {
 }
 
 { #category : 'accessing' }
+AXPLExplainFieldCommand class >> defaultIconName [
+	^ #help
+]
+
+{ #category : 'accessing' }
 AXPLExplainFieldCommand class >> menuOrder [
 	^ 10
+]
+
+{ #category : 'accessing' }
+AXPLExplainFieldCommand class >> defaultShortcutKey [
+	"Dans un champ de saisie : Ctrl+Maj+P (Cmd+Maj+P sur Mac), « pourquoi ? »."
+	^ $p meta shift
 ]
 
 { #category : 'testing' }

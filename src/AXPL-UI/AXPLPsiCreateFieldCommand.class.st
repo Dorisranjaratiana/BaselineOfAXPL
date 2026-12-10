@@ -9,6 +9,17 @@ Class {
 	#tag : 'Commands'
 }
 
+{ #category : 'accessing' }
+AXPLPsiCreateFieldCommand class >> defaultIconName [
+	^ #add
+]
+
+{ #category : 'accessing' }
+AXPLPsiCreateFieldCommand class >> defaultShortcutKey [
+	"Ctrl+Maj+N (Cmd+Maj+N sur Mac)"
+	^ $n meta shift
+]
+
 { #category : 'testing' }
 AXPLPsiCreateFieldCommand >> canBeExecuted [
 	^ self isPsiAvailable

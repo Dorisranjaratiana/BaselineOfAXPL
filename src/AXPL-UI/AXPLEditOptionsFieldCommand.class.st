@@ -1,0 +1,39 @@
+"
+Ψ : changer les options d'un champ à choix. Cette commande n'existe que
+pour une description à choix (SROptionDescription de SimpleRene).
+"
+Class {
+	#name : 'AXPLEditOptionsFieldCommand',
+	#superclass : 'AXPLFieldCommand',
+	#category : 'AXPL-UI-Commands',
+	#package : 'AXPL-UI',
+	#tag : 'Commands'
+}
+
+{ #category : 'testing' }
+AXPLEditOptionsFieldCommand class >> appliesTo: aDescription [
+	^ aDescription isKindOf: SROptionDescription
+]
+
+{ #category : 'accessing' }
+AXPLEditOptionsFieldCommand class >> menuOrder [
+	^ 38
+]
+
+{ #category : 'testing' }
+AXPLEditOptionsFieldCommand >> canBeExecuted [
+	^ self isPsiAvailable
+]
+
+{ #category : 'executing' }
+AXPLEditOptionsFieldCommand >> execute [
+	self app runPsiEditOptions: self field label
+]
+
+{ #category : 'initialization' }
+AXPLEditOptionsFieldCommand >> initialize [
+	super initialize.
+	self
+		name: 'Modifier les options… (Ψ)';
+		description: 'Ψ : changer la liste des choix de ce champ (annulable).'
+]
