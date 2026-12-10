@@ -1,4 +1,4 @@
-# AXΨL — formulaires adaptatifs pour Pharo
+# AXΨL - formulaires adaptatifs pour Pharo
 
 AXΨL crée des formulaires à partir des descriptions [SimpleRene](https://github.com/pharo-contributions/SimpleRene) et les affiche avec [Spec-Form](https://github.com/pharo-spec/Spec-Form). Chaque formulaire :
 
@@ -39,8 +39,8 @@ Dans le *Test Runner*, lancer les packages `AXPL-Tests` et `AXPL-SpecForm-Tests`
 
 ## Licence
 
-MIT — voir le fichier [LICENSE](LICENSE).
+MIT - voir le fichier [LICENSE](LICENSE).
 
 ## Auteur
 
-RANJARATIANA Doris Michel — ENI Fianarantsoa — 2026
+RANJARATIANA Doris Michel - ENI Fianarantsoa - 2026
