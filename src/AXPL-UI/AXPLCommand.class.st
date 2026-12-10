@@ -1,5 +1,5 @@
 "
-Objectif 3 (S. Ducasse) : les actions de la fenêtre AXΨL sont des
+Les actions de la fenêtre AXΨL sont des
 commandes Commander2 (CmCommand), dont Spec construit les menus
 (AXPLFormApp class >> buildCommandsGroupWith:forRoot:). Le contexte d'une
 commande est la fenêtre AXPLFormApp.

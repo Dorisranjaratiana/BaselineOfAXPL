@@ -14,7 +14,7 @@ Class {
 
 { #category : 'tests' }
 AXPLExplanationTest >> testLesExemplesNeDetournentPlusLeCommentDeSimpleRene [
-    "Régression (remarque de S. Ducasse, 8 avril) : les explications par
+    "Régression : les explications par
     niveau étaient rangées dans #comment sous forme de Dictionary."
     { ClientHopital. Etudiant } do: [ :class |
         class descriptionForAXPL children do: [ :desc |

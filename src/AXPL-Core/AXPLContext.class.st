@@ -1,8 +1,4 @@
 "
-Objectif 2 (S. Ducasse, 16 février) : « créer une petite hiérarchie de
-contextes ; par exemple un contexte peut enlever les descriptions qui
-sont optionnelles ».
-
 Un contexte décide quelles descriptions du formulaire montrer (accepts:)
 et sait dire pourquoi il en masque une (reasonForHiding: — l'explicabilité
 ② appliquée au masquage). Hiérarchie :

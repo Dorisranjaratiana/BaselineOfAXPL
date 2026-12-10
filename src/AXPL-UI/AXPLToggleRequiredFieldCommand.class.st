@@ -1,7 +1,7 @@
 "
 Ψ : rendre ce champ obligatoire, ou facultatif s'il l'est déjà — la règle
 beRequired de SimpleRene, que lisent la validation et le contexte
-« Obligatoires seulement » (objectif 2). Le nom de la commande suit
+« Obligatoires seulement ». Le nom de la commande suit
 l'état de la description ; elle n'existe pas pour une case à cocher, qui
 a toujours une valeur.
 "

@@ -1,6 +1,5 @@
 "
-Commande générée depuis une description (objectif 3 : « créer des
-commandes avec les descriptions ») : commandsFor: crée, pour un champ,
+Commande générée depuis une description : commandsFor: crée, pour un champ,
 une instance de chaque sous-classe concrète qui s'applique à cette
 description (appliesTo:). Les commandes dépendent donc de la
 description : « Modifier les options… » n'existe que pour un champ à

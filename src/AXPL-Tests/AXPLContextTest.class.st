@@ -1,5 +1,5 @@
 "
-Tests de la hiérarchie de contextes (objectif 2 de S. Ducasse) :
+Tests de la hiérarchie de contextes :
 AXPLContext et ses sous-classes AXPLLevelContext, AXPLRequiredOnlyContext,
 AXPLCompositeContext — quels champs chacun montre, et pourquoi il masque
 les autres (②).
@@ -51,7 +51,7 @@ AXPLContextTest >> testNiveauInconnuRefuse [
 
 { #category : 'tests' }
 AXPLContextTest >> testObligatoiresSeulementEnleveLesChampsOptionnels [
-	"L'exemple de S. Ducasse : un contexte enlève les descriptions optionnelles."
+	"Un contexte enlève les descriptions optionnelles."
 	| context |
 	context := AXPLContext requiredOnly.
 	self assert: ((framework visibleFieldsIn: context) allSatisfy: [ :d | d isRequired ]).

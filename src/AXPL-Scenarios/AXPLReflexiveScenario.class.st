@@ -1,6 +1,5 @@
 "
-Scénario d'action réflexive (Ψ), exécutable — réponse à la question de
-S. Ducasse : « As-tu un scénario d'action réflexive ? ».
+Scénario d'action réflexive (Ψ), exécutable.
 
 Situation : le dossier patient ClientHopital est en service. Une épidémie
 se déclare. Le médecin-chef (niveau Expert) adapte le formulaire PENDANT

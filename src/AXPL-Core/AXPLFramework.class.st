@@ -183,7 +183,7 @@ AXPLFramework >> hiddenFieldsIn: anAXPLContext [
 
 { #category : 'building' }
 AXPLFramework >> visibleFieldsIn: anAXPLContext [
-	"Objectif 2 : les champs montrés dans ce contexte (AXPLContext et ses
+	"Les champs montrés dans ce contexte (AXPLContext et ses
 	sous-classes), dans l'ordre du formulaire, champs Ψ compris."
 	^ anAXPLContext filter: metaContainer children
 ]

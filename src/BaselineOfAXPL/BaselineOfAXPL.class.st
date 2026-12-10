@@ -13,7 +13,7 @@ BaselineOfAXPL >> baseline: spec [
     <baseline>
     spec for: #common do: [
         "Dépendance externe : AXPL étend le vrai framework SimpleRene au lieu
-        d'en réimplémenter une version simplifiée (cf. suggestion S. Ducasse).
+        d'en réimplémenter une version simplifiée.
         Épinglé sur un commit précis (plutôt que la branche master mobile)
         pour la reproductibilité du build."
         spec
@@ -24,8 +24,7 @@ BaselineOfAXPL >> baseline: spec [
                     loads: #( Core ) ].
 
         "Spec-Form (pharo-spec/Spec-Form, E. Lorenzano) : générateur de
-        formulaires Spec2 construit sur SimpleRene, que S. Ducasse a
-        proposé de réutiliser. Chargé comme PACKAGE, depuis son dépôt et
+        formulaires Spec2 construit sur SimpleRene. Chargé comme PACKAGE, depuis son dépôt et
         épinglé sur un commit, plutôt que par sa baseline : celle-ci
         demande SimpleRene sans version, ce qui remplacerait la version
         épinglée ci-dessus. C'est lui qui dessine les formulaires de la

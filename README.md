@@ -4,14 +4,14 @@ Framework Low-Code pour le pilotage natif des interfaces adaptatives, **100 % Ph
 
 Cette version ne contient **pas de partie web**.
 
-## Ce que S. Ducasse a demandé
+## Points clés
 
 | Demande | Où c'est fait | Section |
 |---|---|---|
 | Réutiliser **SimpleRene** au lieu d'en réécrire une version | `BaselineOfAXPL` (dépendance épinglée sur un commit), `AXPL-Descriptions` (méthodes d'extension et propriétés de `SRDescription`, jamais de copie) | [Dépendance](#dépendance) |
 | Dessiner les formulaires avec **Spec-Form** | `AXPL-SpecForm` : `AXPLSpecFormPresenter` (sous-classe de `SFContainerPresenter`) dans la fenêtre `AXPLFormApp` | [Dépendance](#dépendance) |
-| **Objectif 2** — « créer une petite hiérarchie de contexte ; par exemple un contexte peut enlever les descriptions qui sont optionnelles » | `AXPLContext`, `AXPLLevelContext`, `AXPLRequiredOnlyContext`, `AXPLCompositeContext` ; la fenêtre affiche le contexte du niveau choisi | [Contextes](#contextes-objectif-2) |
-| **Objectif 3** — « créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) » | `AXPLCommand`, `AXPLFieldCommand` (Commander2) générées depuis chaque description ; barre de menus et clic droit sur chaque champ construits par Spec avec ces commandes, les commandes Ψ cachées hors du niveau Expert ; raccourcis clavier | [Commandes et menus](#commandes-et-menus-objectif-3) |
+| Une petite **hiérarchie de contextes** qui décide des champs montrés (par exemple, enlever les champs facultatifs) | `AXPLContext`, `AXPLLevelContext`, `AXPLRequiredOnlyContext`, `AXPLCompositeContext` ; la fenêtre affiche le contexte du niveau choisi | [Contextes](#contextes) |
+| Des **commandes** créées à partir des descriptions, et des **menus** construits par Spec avec ces commandes | `AXPLCommand`, `AXPLFieldCommand` (Commander2) générées depuis chaque description ; barre de menus et clic droit sur chaque champ construits par Spec avec ces commandes, les commandes Ψ cachées hors du niveau Expert ; raccourcis clavier | [Commandes et menus](#commandes-et-menus) |
 
 Tout est vérifié par **192 tests** (`AXPL-Tests`, `AXPL-SpecForm-Tests`), lancés par la CI à chaque push dans un Pharo 13 neuf.
 
@@ -138,9 +138,9 @@ AXPLReflexiveScenario run log.    "exécute les 8 étapes et renvoie le récit"
 AXPLReflexiveScenario demo.       "étapes 1 à 7, récit dans le Transcript, fenêtre ouverte au niveau Simple"
 ```
 
-## Contextes (objectif 2)
+## Contextes
 
-Ce qu'affiche le formulaire est décidé par un **contexte** — une petite hiérarchie de classes, comme proposé par S. Ducasse (« créer une petite hiérarchie de contexte ; par exemple un contexte peut enlever les descriptions qui sont optionnelles ») :
+Ce qu'affiche le formulaire est décidé par un **contexte** — une petite hiérarchie de classes ; par exemple, un contexte peut enlever les champs facultatifs :
 
 ```
 AXPLContext                    abstrait : accepts:, reasonForHiding:, label
@@ -158,9 +158,9 @@ framework hiddenFieldsIn: AXPLContext requiredOnly.
 
 Chaque contexte dit **pourquoi** il masque un champ (②). Les contextes se combinent (`AXPLContext >> &`, par exemple un niveau et `AXPLRequiredOnlyContext`) ; `AXPLContextTest` le vérifie. Dans `AXPLFormApp`, le contexte est celui du niveau choisi, et le bouton des champs masqués donne la raison de chaque masquage. Un nouveau contexte est une simple sous-classe d'`AXPLContext` : le framework n'a pas à changer.
 
-## Commandes et menus (objectif 3)
+## Commandes et menus
 
-Les actions de la fenêtre sont des **commandes** [Commander2](https://github.com/pharo-spec/Spec) (`CmCommand`), et **Spec construit avec elles tout ce qui les montre** — comme proposé par S. Ducasse (« créer des commandes avec les descriptions, et créer des menus avec les commandes (Spec fait déjà cela) ») :
+Les actions de la fenêtre sont des **commandes** [Commander2](https://github.com/pharo-spec/Spec) (`CmCommand`), et **Spec construit avec elles tout ce qui les montre** :
 
 ```
 AXPLCommand                       contexte = la fenêtre AXPLFormApp
@@ -302,7 +302,7 @@ Un chargement par défaut (`load.`) charge tout le projet (groupe `default` = `c
 
 ## Dépendance
 
-AXPL **dépend réellement** de [SimpleRene](https://github.com/pharo-contributions/SimpleRene) (Ducasse et al., MIT License), déclaré comme projet externe dans `BaselineOfAXPL`. Le package `AXPL-Descriptions` n'y ajoute que ce que SimpleRene n'a pas nativement — le niveau `level`/`level:` et l'explicabilité graduée `explanation:`/`commentFor:` — via des méthodes d'extension sur `SRDescription`, rangés dans son dictionnaire de **propriétés** (`propertyAt:`, le mécanisme d'extension de SimpleRene) plutôt qu'en dupliquant sa hiérarchie de classes ou en détournant un de ses champs. L'explication est un décorateur, `AXPLExplanation` (texte par niveau, texte commun, origine : champ déclaré ou créé par Ψ).
+AXPL **dépend réellement** de [SimpleRene](https://github.com/pharo-contributions/SimpleRene) (MIT License), déclaré comme projet externe dans `BaselineOfAXPL`. Le package `AXPL-Descriptions` n'y ajoute que ce que SimpleRene n'a pas nativement — le niveau `level`/`level:` et l'explicabilité graduée `explanation:`/`commentFor:` — via des méthodes d'extension sur `SRDescription`, rangés dans son dictionnaire de **propriétés** (`propertyAt:`, le mécanisme d'extension de SimpleRene) plutôt qu'en dupliquant sa hiérarchie de classes ou en détournant un de ses champs. L'explication est un décorateur, `AXPLExplanation` (texte par niveau, texte commun, origine : champ déclaré ou créé par Ψ).
 
 **Spec2** est livré avec toute image Pharo : on ne le déclare pas en dépendance de baseline, comme tout projet qui utilise l'interface native de Pharo.
 

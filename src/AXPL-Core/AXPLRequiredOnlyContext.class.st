@@ -1,7 +1,6 @@
 "
-Contexte qui enlève les descriptions optionnelles — l'exemple donné par
-S. Ducasse pour l'objectif 2 : seuls les champs obligatoires (beRequired)
-sont montrés. Combiné à un niveau, il donne un formulaire minimal, par
+Contexte qui enlève les descriptions optionnelles : seuls les champs
+obligatoires (beRequired) sont montrés. Combiné à un niveau, il donne un formulaire minimal, par
 exemple pour une admission en urgence :
 
 	(AXPLContext level: #simple) & AXPLContext requiredOnly.

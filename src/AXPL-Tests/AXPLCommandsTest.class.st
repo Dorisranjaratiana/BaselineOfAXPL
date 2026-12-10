@@ -1,5 +1,5 @@
 "
-Tests de l'objectif 3 (S. Ducasse) : des commandes Commander2 générées
+Tests des commandes et des menus : des commandes Commander2 générées
 depuis les descriptions, et la barre de menus que Spec construit avec
 elles dans la fenêtre AXPLFormApp. Aucun dialogue n'est ouvert : on
 vérifie quelles commandes existent, quand elles sont exécutables, et ce

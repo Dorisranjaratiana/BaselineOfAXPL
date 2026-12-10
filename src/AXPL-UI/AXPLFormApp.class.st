@@ -5,8 +5,7 @@ Slots principaux :
     unique de vérité) et l'unique moteur Ψ, créés une seule fois dans targetObject:
   - levelDropList : sélection du niveau utilisateur (⑨), à droite des
     menus ; le titre de la fenêtre indique le niveau choisi
-  - les actions passent toutes par des commandes Commander2 (AXPLCommand,
-    objectif 3) : la barre de menus, la barre d'icônes à côté d'elle et le
+  - les actions passent toutes par des commandes Commander2 (AXPLCommand) : la barre de menus, la barre d'icônes à côté d'elle et le
     menu du clic droit sur chaque champ sont construits par Spec avec ces
     commandes, et leurs raccourcis clavier installés par Spec (actions:)
   - une seule ligne en haut : les menus Fichier, Champs, Ψ (niveau le
@@ -320,7 +319,7 @@ AXPLFormApp >> displayedRowCount [
 
 { #category : 'updating' }
 AXPLFormApp >> currentContext [
-	"Objectif 2 : le contexte affiché — celui du niveau choisi (nil sur
+	"Le contexte affiché — celui du niveau choisi (nil sur
 	l'écran neutre). Les contextes se combinent (AXPLContext >> &, ex.
 	« obligatoires seulement ») : voir AXPLContextTest."
 	levelDropList selectedItem ifNil: [ ^ nil ].
@@ -885,7 +884,7 @@ AXPLFormApp >> hiddenFieldsExplanationText: aCollectionOfDescriptions [
     du masquage), puis ce qu'il signifie à ce niveau-là. Avant, seule la
     signification au niveau courant était donnée — elle ne disait pas
     pourquoi le champ était caché ni comment le voir."
-    "Objectif 2 : la raison vient du contexte qui masque le champ (niveau
+    "La raison vient du contexte qui masque le champ (niveau
     insuffisant, ou champ facultatif en « obligatoires seulement »)."
     | context |
     context := self currentContext.
@@ -999,7 +998,7 @@ AXPLFormApp >> updateInterface [
     level := levelDropList selectedItem.
     level ifNil: [ ^ self showNeutralState ].
 
-    "① Filtrage adaptatif (A), par le contexte courant (objectif 2) :
+    "① Filtrage adaptatif (A), par le contexte courant :
     le niveau, éventuellement combiné à « obligatoires seulement »."
     context := self currentContext.
     visibleDescs := framework visibleFieldsIn: context.
@@ -1020,7 +1019,7 @@ AXPLFormApp >> updateInterface [
         fields: visibleDescs
         owner: self
         validationHandler: [ :desc :message | self validationOf: desc changedTo: message ].
-    "Objectif 3 : clic droit et raccourcis sur chaque champ, avec les
+    "Clic droit et raccourcis sur chaque champ, avec les
     commandes générées depuis sa description."
     self installFieldActions: visibleDescs.
     "Hauteur explicite : ajouté avec expand: false, le formulaire Spec-Form
@@ -1280,9 +1279,7 @@ AXPLFormApp >> runOpenDossier [
 
 { #category : 'commands' }
 AXPLFormApp class >> buildCommandsGroupWith: anAXPLFormApp forRoot: rootCommandGroup [
-	"Objectif 3 (S. Ducasse) : « créer des commandes avec les descriptions
-	et créer des menus avec les commandes (Spec fait déjà cela) ». Les
-	commandes sont des CmCommand (Commander2) ; Spec en fait la barre de
+	"Les commandes sont des CmCommand (Commander2) ; Spec en fait la barre de
 	menus. Le groupe Champs est généré depuis les descriptions affichées."
 	rootCommandGroup register: (self buildMenuBarGroupWith: anAXPLFormApp)
 ]
