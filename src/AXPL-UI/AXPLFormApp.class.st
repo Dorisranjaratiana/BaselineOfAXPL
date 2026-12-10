@@ -1015,19 +1015,41 @@ AXPLFormApp >> windowActionsGroup [
 
 { #category : 'commands' }
 AXPLFormApp >> psiMenuGroup [
-	"Le menu du bouton Ψ : les commandes Ψ, puis un sous-menu par champ
-	affiché avec ses commandes."
-	^ self withThisContext: ((CmCommandGroup named: 'Ψ — Réflexivité') asSpecGroup
-		register: ((self class buildPsiGroupWith: self) beDisplayedAsGroup; yourself);
-		register: (self class buildFieldsGroupWith: self);
-		yourself)
+	"Le menu du bouton Ψ : les commandes Ψ directement, puis le sous-menu
+	Champs (un sous-menu par champ affiché avec ses commandes). Le groupe
+	racine est affiché « en groupe » : sinon Spec en fait une seule ligne
+	« Ψ — Réflexivité ▸ » qu'il faut ouvrir pour voir les commandes
+	(constaté sur une vraie fenêtre). Les commandes Ψ y sont posées une à
+	une : un groupe « en groupe » dans un autre n'est pas affiché par Spec."
+	| group |
+	group := (CmCommandGroup named: 'Ψ — Réflexivité') asSpecGroup.
+	group beDisplayedAsGroup.
+	(self class buildPsiGroupWith: self) entries do: [ :each | group register: each ].
+	group register: (self class buildFieldsGroupWith: self).
+	^ self withThisContext: group
 ]
 
 { #category : 'commands' }
 AXPLFormApp >> openPsiMenu [
-	"Le bouton Ψ ouvre un menu que Spec construit avec les commandes."
+	"Le bouton Ψ ouvre un menu que Spec construit avec les commandes, juste
+	au-dessus du bouton et aligné sur lui : ouvert sous la souris, il
+	recouvrait les boutons voisins."
+	| menu buttonMorph |
 	self isPsiAvailable ifFalse: [ ^ self ].
-	self psiMenuGroup asMenuPresenter openWithSpecAtPointer
+	menu := self psiMenuGroup asMenuPresenter.
+	menu owner: self.
+	buttonMorph := psiButton adapter ifNotNil: [ :adapter | adapter widget ].
+	buttonMorph ifNil: [ ^ menu openWithSpecAtPointer ].
+	menu buildWithSpecAsPopup.
+	menu adapter openAt: (self psiMenuPositionAbove: buttonMorph forHeight: menu adapter widget fullBounds height)
+]
+
+{ #category : 'commands' }
+AXPLFormApp >> psiMenuPositionAbove: aButtonMorph forHeight: aMenuHeight [
+	"Coin haut-gauche du menu Ψ pour que son bas touche le haut du bouton.
+	Le menu Morphic s'ouvre décalé de 2@7 par rapport au point donné
+	(SpMorphicBaseMenuAdapter >> openAt:), d'où la correction."
+	^ (aButtonMorph left - 2) @ (aButtonMorph top - aMenuHeight - 7 - 2)
 ]
 
 { #category : 'commands' }

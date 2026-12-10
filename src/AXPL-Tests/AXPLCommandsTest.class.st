@@ -240,15 +240,24 @@ AXPLCommandsTest >> testLeBoutonPsiOuvreUnMenuConstruitAvecLesCommandes [
 	group := app psiMenuGroup.
 	self
 		assert: (self namesIn: group)
-		equals: #( 'Ψ' 'Champs' ).
-	self
-		assert: (self namesIn: group / 'Ψ')
-		equals: #( 'Créer un champ…' 'Annuler la dernière modification Ψ' 'Trace Ψ' ).
+		equals: #( 'Créer un champ…' 'Annuler la dernière modification Ψ' 'Trace Ψ' 'Champs' ).
 	self
 		assert: (self namesIn: group / 'Champs')
 		equals: ((app framework visibleFieldsIn: app currentContext) collect: [ :d | d label ]) asArray.
-	self assert: (group / 'Ψ' / 'Créer un champ…') context identicalTo: app.
-	self assert: (group asMenuPresenter isKindOf: SpMenuPresenter)
+	self assert: (group / 'Créer un champ…') context identicalTo: app.
+	self assert: (group asMenuPresenter isKindOf: SpMenuPresenter).
+	"Les commandes Ψ s'affichent directement, sans ligne intermédiaire."
+	self assert: (group displayStrategy isKindOf: CmUIDisplayAsGroup)
+]
+
+{ #category : 'tests - un seul chemin' }
+AXPLCommandsTest >> testLeMenuPsiSOuvreAuDessusDuBouton [
+	| button |
+	button := Morph new bounds: (100 @ 500 extent: 200 @ 30).
+	self
+		assert: (app psiMenuPositionAbove: button forHeight: 120) + (2 @ 7) + (0 @ 120)
+		equals: 100 @ 498.
+	self assert: ((app psiMenuPositionAbove: button forHeight: 120) y + 7 + 120) <= button top
 ]
 
 { #category : 'tests - raccourcis' }
